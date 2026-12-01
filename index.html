@@ -3,470 +3,545 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HK Junior Market | 港股小玩家</title>
+  <title>HK Junior Market — Family Stock Simulator</title>
+
   <!-- PWA / Home Screen App Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HK Market" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#4f46e5" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='118' font-size='90' text-anchor='middle'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS & Google Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
   <style>
     body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      font-family: 'Nunito', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
     }
-    .banner-mesh-1 {
-      background-color: #4f46e5;
+    .hero-banner-kids {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner-kids::before {
+      content: "";
+      position: absolute;
+      inset: 0;
       background-image:
-        radial-gradient(at 15% 20%, rgba(236, 72, 153, 0.75) 0px, transparent 55%),
-        radial-gradient(at 85% 15%, rgba(56, 189, 248, 0.75) 0px, transparent 50%),
-        radial-gradient(at 70% 85%, rgba(245, 158, 11, 0.65) 0px, transparent 55%);
+        radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.22) 0%, transparent 32%),
+        radial-gradient(circle at 85% 75%, rgba(251, 191, 36, 0.28) 0%, transparent 38%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0px, rgba(255, 255, 255, 0.05) 12px, transparent 12px, transparent 24px);
+      pointer-events: none;
     }
-    .banner-mesh-2 {
-      background-color: #0f172a;
-      background-image:
-        radial-gradient(at 10% 10%, rgba(16, 185, 129, 0.55) 0px, transparent 50%),
-        radial-gradient(at 90% 20%, rgba(99, 102, 241, 0.65) 0px, transparent 55%),
-        radial-gradient(at 50% 90%, rgba(244, 63, 94, 0.45) 0px, transparent 55%);
+    .hero-banner-emerald {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%);
+      position: relative;
+      overflow: hidden;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+    .card-press {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+    .card-press:active {
+      transform: scale(0.98);
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen pb-24 selection:bg-indigo-200">
+<body class="text-slate-800 antialiased selection:bg-indigo-200">
 
-  <!-- Toast / Message Banner (replaces alert()) -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+  <!-- Toast Notification Banner -->
+  <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-sm w-[92%] px-4 py-3 rounded-2xl shadow-xl font-extrabold text-sm text-white text-center transition-all"></div>
 
-  <!-- Parent Bonus Gift Popup Modal -->
-  <div id="bonus-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-pop border-4 border-amber-300">
-      <div class="text-6xl mb-3">🎁</div>
-      <h3 id="bonus-title" class="text-2xl font-black text-slate-900 mb-1">Parent Bonus!</h3>
-      <p id="bonus-amount" class="text-3xl font-black text-emerald-600 my-2">+HK$500.00</p>
-      <p id="bonus-note" class="text-slate-600 bg-amber-50 rounded-2xl p-3 text-sm font-medium mb-5 border border-amber-200"></p>
-      <button onclick="closeBonusModal()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg shadow-lg active:scale-95 transition">
-        Awesome! 🎉
+  <!-- Bonus Celebration Pop-up -->
+  <div id="bonus-alert-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[90]">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-amber-300 space-y-4">
+      <div class="text-6xl">🎉</div>
+      <h3 id="bonus-alert-title" class="text-2xl font-black text-slate-900">Bonus Cash Received!</h3>
+      <p id="bonus-alert-text" class="text-sm font-bold text-slate-600 leading-relaxed"></p>
+      <button onclick="dismissBonusAlert()" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-base shadow-md">
+        Awesome! 🚀
       </button>
     </div>
   </div>
 
-  <!-- Round Winner Podium Modal -->
-  <div id="winner-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop border-4 border-yellow-400">
-      <div class="text-6xl mb-2">🏆</div>
-      <h2 id="winner-heading" class="text-2xl font-black text-slate-900">Round Complete!</h2>
-      <p id="winner-sub" class="text-sm text-slate-500 mb-4">Final Family Standings</p>
-      <div id="winner-podium-list" class="space-y-2.5 text-left mb-6 max-h-64 overflow-y-auto"></div>
-      <button onclick="document.getElementById('winner-modal').classList.add('hidden'); document.getElementById('winner-modal').classList.remove('flex');" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-extrabold text-base active:scale-95 transition">
-        Close
-      </button>
-    </div>
-  </div>
-
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
-    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl banner-mesh-1 flex items-center justify-center text-white text-xl shadow-md">
-          📈
+  <!-- ========================================================= -->
+  <!-- 1. LOBBY SCREEN (JOIN OR CREATE FAMILY SESSION)           -->
+  <!-- ========================================================= -->
+  <div id="lobby-screen" class="min-h-screen flex flex-col justify-between max-w-lg mx-auto p-4 sm:p-6">
+    <div class="space-y-5">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-200/80 text-slate-700 font-extrabold text-xs">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="sync-badge-text">Connecting...</span>
         </div>
-        <div>
-          <h1 class="font-black text-base sm:text-lg leading-tight tracking-tight text-slate-900" data-i18n="appTitle">HK Junior Market</h1>
-          <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-            <span id="sync-label">Connecting...</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <!-- Language Switcher -->
-        <button id="lang-btn" onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-95">
-          繁體中文
-        </button>
-        <!-- Switch Profile / Session Button (shown when logged in) -->
-        <button id="switch-profile-btn" onclick="leavePlayerProfile()" class="hidden px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm transition active:scale-95" data-i18n="switchBtn">
-          Switch
+        <button id="lobby-lang-btn" onclick="toggleLanguage()" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-extrabold text-xs border border-slate-200 shadow-xs">
+          🌐 繁體中文
         </button>
       </div>
-    </div>
-  </header>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 1: LOBBY (CREATE OR JOIN FAMILY SESSION)                         -->
-  <!-- ===================================================================== -->
-  <main id="lobby-view" class="max-w-xl mx-auto px-4 pt-6 space-y-6">
-    <!-- Hero Banner -->
-    <div class="banner-mesh-1 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
-      <div class="relative z-10">
-        <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-extrabold uppercase tracking-wider mb-2" data-i18n="heroBadge">
-          Family Stock Adventure
-        </span>
-        <h2 class="text-2xl sm:text-3xl font-black leading-tight mb-2" data-i18n="heroTitle">
-          Learn Investing with Real HK Brands!
-        </h2>
-        <p class="text-white/90 text-sm sm:text-base font-medium" data-i18n="heroDesc">
-          Trade Pop Mart, MTR, Vitasoy, MINISO & more using virtual HKD. Compete on the family leaderboard!
-        </p>
-      </div>
-    </div>
-
-    <!-- Lobby Mode Tabs -->
-    <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
-      <button id="tab-join-btn" onclick="setLobbyTab('join')" class="py-3 rounded-xl font-extrabold text-sm sm:text-base bg-white text-indigo-600 shadow-sm transition" data-i18n="tabJoin">
-        👧 Join Session
-      </button>
-      <button id="tab-create-btn" onclick="setLobbyTab('create')" class="py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition" data-i18n="tabCreate">
-        👑 Create (Parent)
-      </button>
-    </div>
-
-    <!-- JOIN SESSION CARD -->
-    <section id="join-session-card" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 space-y-5 animate-pop">
-      <div>
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5" data-i18n="sessionCodeLabel">
-          6-Letter Family Session Code
-        </label>
-        <input id="join-code-input" type="text" maxlength="6" placeholder="e.g. HK8821"
-          class="w-full px-4 py-3.5 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white text-xl font-black tracking-widest uppercase text-center outline-none transition" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5" data-i18n="yourNameLabel">
-          Your Player Name
-        </label>
-        <input id="join-name-input" type="text" maxlength="18" placeholder="e.g. Chloe"
-          class="w-full px-4 py-3.5 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white text-lg font-bold outline-none transition" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2" data-i18n="pickAvatarLabel">
-          Pick Your Big Avatar
-        </label>
-        <div id="avatar-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-2.5"></div>
-      </div>
-
-      <button id="join-submit-btn" onclick="handleJoinSession()"
-        class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg shadow-lg shadow-indigo-200 active:scale-[0.98] transition flex items-center justify-center gap-2">
-        <span data-i18n="startInvestingBtn">🚀 Start Investing!</span>
-      </button>
-    </section>
-
-    <!-- CREATE SESSION CARD (PARENT) -->
-    <section id="create-session-card" class="hidden bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 space-y-4 animate-pop">
-      <div>
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1" data-i18n="familyNameLabel">
-          Family Session Name
-        </label>
-        <input id="create-title-input" type="text" maxlength="28" value="Family HK Stock Challenge"
-          class="w-full px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white font-bold outline-none transition" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1" data-i18n="roundDaysLabel">
-            Round Length (Days)
-          </label>
-          <input id="create-days-input" type="number" min="5" max="365" value="30"
-            class="w-full px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white font-black text-lg outline-none transition" />
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1" data-i18n="startingCashLabel">
-            Starting Cash (HK$)
-          </label>
-          <input id="create-cash-input" type="number" min="500" max="1000000" step="500" value="5000"
-            class="w-full px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white font-black text-lg outline-none transition" />
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1" data-i18n="setPinLabel">
-          Set Parent Admin PIN (4–6 Digits)
-        </label>
-        <input id="create-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
-          class="w-full px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white font-black text-xl tracking-widest outline-none transition" />
-        <p class="text-xs text-slate-400 mt-1" data-i18n="pinHint">Only parents use this PIN to manage balances & days.</p>
-      </div>
-
-      <button id="create-submit-btn" onclick="handleCreateSession()"
-        class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg shadow-emerald-200 active:scale-[0.98] transition">
-        <span data-i18n="createSessionBtn">✨ Create Family Session</span>
-      </button>
-    </section>
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 2: ACTIVE GAME DASHBOARD                                         -->
-  <!-- ===================================================================== -->
-  <main id="game-view" class="hidden max-w-3xl mx-auto px-4 pt-5 space-y-5">
-
-    <!-- Session Banner & Invite Share Bar -->
-    <div class="banner-mesh-2 rounded-3xl p-5 text-white shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span id="session-title-display" class="font-black text-lg sm:text-xl">Family Market</span>
-            <span id="session-code-badge" class="px-2.5 py-0.5 rounded-lg bg-white/15 font-mono font-extrabold text-xs tracking-wider">CODE</span>
+      <!-- Hero Banner -->
+      <div class="hero-banner-kids rounded-3xl p-6 text-white shadow-xl">
+        <div class="relative z-10 space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-black tracking-wide uppercase">
+            <span>🇭🇰 HKEX Junior Edition</span>
           </div>
-          <p class="text-xs text-slate-300 font-semibold mt-0.5">
-            <span data-i18n="dayLabel">Day</span> <span id="round-day-display" class="text-amber-300 font-black">1</span>
-            <span data-i18n="ofLabel">of</span> <span id="round-total-display">30</span>
-            • <span id="round-status-badge" class="text-emerald-300 font-bold">Active</span>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight" data-i18n="appTitle">
+            HK Junior Market
+          </h1>
+          <p class="text-sm sm:text-base text-indigo-100 font-bold leading-snug" data-i18n="appSubtitle">
+            Learn investing with real Hong Kong brands, live family leaderboards & kid-friendly news!
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-200/80 rounded-2xl">
+        <button id="tab-join-btn" onclick="switchLobbyTab('join')" class="py-2.5 rounded-xl bg-white text-indigo-700 font-black text-sm shadow-xs transition" data-i18n="joinTabBtn">
+          👧 Join Family Game
+        </button>
+        <button id="tab-create-btn" onclick="switchLobbyTab('create')" class="py-2.5 rounded-xl text-slate-600 font-extrabold text-sm transition" data-i18n="createTabBtn">
+          🛡️ Parent Setup
+        </button>
+      </div>
+
+      <!-- JOIN PANEL -->
+      <div id="panel-join" class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-slate-100 space-y-5">
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5" data-i18n="sessionCodeLabel">
+            6-Character Family Session Code
+          </label>
+          <input id="join-code-input" type="text" maxlength="6" placeholder="e.g. HK8821"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white outline-none font-black text-xl tracking-widest uppercase text-center text-indigo-700" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5" data-i18n="playerNameLabel">
+            Your Player Name
+          </label>
+          <input id="join-name-input" type="text" maxlength="20" placeholder="Enter your name..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white outline-none font-extrabold text-base" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2" data-i18n="pickAvatarLabel">
+            Pick Your Giant Avatar
+          </label>
+          <div id="avatar-grid" class="grid grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <button id="join-submit-btn" onclick="handleJoinSession()"
+          class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-black text-lg shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2">
+          <span data-i18n="startInvestingBtn">🚀 Start Investing</span>
+        </button>
+
+        <div id="recent-session-box" class="hidden pt-2 border-t border-slate-100 text-center">
+          <button id="resume-recent-btn" onclick="resumeRecentSession()" class="text-xs font-extrabold text-indigo-600 hover:underline"></button>
+        </div>
+      </div>
+
+      <!-- CREATE PANEL (PARENT) -->
+      <div id="panel-create" class="hidden bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-slate-100 space-y-4">
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1" data-i18n="sessionNameLabel">
+            Family League Name
+          </label>
+          <input id="create-session-name" type="text" maxlength="28" value="Tsui Family Market Cup"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-extrabold text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1" data-i18n="startingCashLabel">
+              Starting Cash (HK$)
+            </label>
+            <input id="create-starting-cash" type="number" min="500" max="1000000" step="500" value="5000"
+              class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-black text-base" />
+          </div>
+          <div>
+            <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1" data-i18n="roundDaysLabel">
+              Days Per Round
+            </label>
+            <input id="create-round-days" type="number" min="5" max="365" value="30"
+              class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-black text-base" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1" data-i18n="adminPinSetupLabel">
+            Create Parent Admin PIN (4–6 Digits)
+          </label>
+          <input id="create-admin-pin" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 2580"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-black text-lg tracking-widest" />
+          <p class="text-[11px] font-bold text-slate-400 mt-1" data-i18n="adminPinHint">
+            Keeps kids out of Admin Controls. Only you will know this PIN.
           </p>
         </div>
 
-        <button onclick="copyInviteLink()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition backdrop-blur-sm">
-          <span>🔗</span>
-          <span data-i18n="copyInviteBtn">Copy Invite Link</span>
+        <hr class="border-slate-100" />
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1" data-i18n="yourParentNameLabel">
+            Your Name (Optional — if you also want to play!)
+          </label>
+          <input id="create-parent-name" type="text" maxlength="20" placeholder="Dad / Mom"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-extrabold text-sm" />
+        </div>
+
+        <button id="create-submit-btn" onclick="handleCreateSession()"
+          class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-lg shadow-emerald-200 transition">
+          <span data-i18n="createSessionBtn">✨ Create Family Session</span>
         </button>
       </div>
+    </div>
 
-      <!-- Player Portfolio Summary Card -->
-      <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div id="player-avatar-display" class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shadow-inner">
-            🦄
+    <footer class="text-center text-[11px] font-bold text-slate-400 pt-6 pb-2">
+      Educational Simulator · Virtual HKD Only · Add to Home Screen for App Experience
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN GAME DASHBOARD                                    -->
+  <!-- ========================================================= -->
+  <div id="app-screen" class="hidden min-h-screen max-w-2xl mx-auto pb-28">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="header-avatar" class="text-3xl bg-indigo-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100">🐼</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="header-player-name" class="font-black text-base text-slate-900 truncate">Player</h2>
+              <span id="header-day-pill" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[11px] shrink-0">Day 1/30</span>
+            </div>
+            <button onclick="copyInviteLink()" class="text-[11px] font-extrabold text-slate-500 hover:text-indigo-600 flex items-center gap-1 truncate">
+              <span>Code: <strong id="header-session-code" class="text-indigo-600">------</strong></span>
+              <span>· 🔗 Share</span>
+            </button>
           </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openSundayRoundupModal()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-xs flex items-center gap-1 shadow-2xs">
+            <span>📰</span>
+            <span class="hidden sm:inline" data-i18n="sundayBtn">Sunday Digest</span>
+          </button>
+          <button id="app-lang-btn" onclick="toggleLanguage()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs">
+            繁中
+          </button>
+          <button onclick="leaveSessionToLobby()" title="Switch Profile" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-xs">
+            🚪
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="p-4 space-y-5">
+      <!-- Round Ended Banner (Visible when Parent ends round) -->
+      <div id="round-ended-banner" class="hidden rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 p-5 text-amber-950 shadow-lg border-2 border-amber-200">
+        <div class="flex items-center gap-3">
+          <div class="text-4xl">🏆</div>
           <div>
-            <div id="player-name-display" class="font-black text-lg leading-tight">Player</div>
-            <div class="text-xs text-slate-300 font-semibold mt-0.5">
-              <span data-i18n="cashAvailable">Cash:</span> <span id="player-cash-display" class="text-white font-extrabold">HK$5,000.00</span>
+            <div class="text-xs font-black uppercase tracking-wider opacity-80" data-i18n="roundCompleteTag">Round Complete!</div>
+            <h3 id="round-winner-headline" class="text-lg font-black leading-tight">Champion Crowned!</h3>
+            <p class="text-xs font-bold mt-0.5 opacity-90" data-i18n="roundCompleteSub">Trading is paused until Parent starts the next round.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Net Worth Hero Card -->
+      <section class="hero-banner-emerald rounded-3xl p-5 sm:p-6 text-white shadow-lg">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div class="text-xs font-black uppercase tracking-wider text-emerald-100" data-i18n="totalNetWorthLabel">
+              Total Net Worth (Cash + Stocks)
+            </div>
+            <div id="stat-net-worth" class="text-3xl sm:text-4xl font-black tracking-tight mt-0.5">
+              HK$5,000.00
+            </div>
+            <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-black">
+              <span id="stat-pnl-badge">+HK$0.00 (0.0%)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 bg-black/15 rounded-2xl p-3 backdrop-blur-xs">
+            <div>
+              <div class="text-[11px] font-bold text-emerald-100" data-i18n="cashAvailableLabel">Cash Available</div>
+              <div id="stat-cash" class="text-base font-black">HK$5,000.00</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-emerald-100" data-i18n="stocksValueLabel">Stocks Value</div>
+              <div id="stat-stocks-val" class="text-base font-black">HK$0.00</div>
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="text-right">
-          <div class="text-[11px] uppercase tracking-wider text-slate-300 font-bold" data-i18n="netWorthLabel">Total Net Worth</div>
-          <div id="player-networth-display" class="text-xl sm:text-2xl font-black text-white">HK$5,000.00</div>
-          <div id="player-pnl-display" class="text-xs font-extrabold text-emerald-300">+0.0% (HK$0.00)</div>
+      <!-- Navigation Tabs: Market / My Portfolio / Leaderboard -->
+      <div class="grid grid-cols-3 gap-2 p-1.5 bg-slate-200/80 rounded-2xl">
+        <button id="nav-market-btn" onclick="switchMainTab('market')" class="py-2.5 rounded-xl bg-white text-indigo-700 font-black text-xs sm:text-sm shadow-xs transition" data-i18n="navMarket">
+          🏪 HK Market (10)
+        </button>
+        <button id="nav-portfolio-btn" onclick="switchMainTab('portfolio')" class="py-2.5 rounded-xl text-slate-600 font-extrabold text-xs sm:text-sm transition" data-i18n="navPortfolio">
+          🎒 My Stocks
+        </button>
+        <button id="nav-leaderboard-btn" onclick="switchMainTab('leaderboard')" class="py-2.5 rounded-xl text-slate-600 font-extrabold text-xs sm:text-sm transition" data-i18n="navLeaderboard">
+          🏆 Family Rank
+        </button>
+      </div>
+
+      <!-- TAB 1: HK MARKET STOCK LIST -->
+      <section id="view-market" class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-black text-base text-slate-800" data-i18n="tapCompanyHint">Tap any company to read real news & trade</h3>
+          <button onclick="openSundayRoundupModal()" class="text-xs font-black text-indigo-600 hover:underline" data-i18n="weeklyRoundupLink">
+            📰 Sunday 5PM EST Round-Up →
+          </button>
         </div>
-      </div>
-    </div>
+        <div id="stock-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </section>
 
-    <!-- Main Navigation Tabs -->
-    <div class="grid grid-cols-3 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
-      <button onclick="switchGameTab('market')" id="nav-market" class="py-3 rounded-xl font-extrabold text-sm sm:text-base bg-white text-indigo-600 shadow-sm transition" data-i18n="tabMarket">
-        🏪 Market
-      </button>
-      <button onclick="switchGameTab('portfolio')" id="nav-portfolio" class="py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition" data-i18n="tabPortfolio">
-        🎒 My Stocks
-      </button>
-      <button onclick="switchGameTab('leaderboard')" id="nav-leaderboard" class="py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition" data-i18n="tabLeaderboard">
-        🏆 Family
-      </button>
-    </div>
+      <!-- TAB 2: MY PORTFOLIO HOLDINGS -->
+      <section id="view-portfolio" class="hidden space-y-3">
+        <h3 class="font-black text-base text-slate-800 px-1" data-i18n="myHoldingsTitle">Companies You Own</h3>
+        <div id="portfolio-container" class="space-y-3"></div>
+      </section>
 
-    <!-- SUB-VIEW A: 10 HK STOCKS MARKET -->
-    <section id="subview-market" class="space-y-3">
-      <div class="flex items-center justify-between px-1">
-        <h3 class="font-black text-slate-800 text-base sm:text-lg" data-i18n="hkStocksHeading">10 Hong Kong Brands (HKD)</h3>
-        <span class="text-xs font-bold text-slate-400" data-i18n="tapToTrade">Tap any company to trade & read news</span>
-      </div>
-      <div id="stocks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    </section>
+      <!-- TAB 3: FAMILY LEADERBOARD -->
+      <section id="view-leaderboard" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="font-black text-base text-slate-800" data-i18n="familyLeaderboardTitle">Live Family Leaderboard</h3>
+          <button onclick="copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-black text-xs hover:bg-indigo-100">
+            🔗 <span data-i18n="copyInviteBtn">Copy Invite Link</span>
+          </button>
+        </div>
+        <div id="leaderboard-container" class="space-y-2.5"></div>
+      </section>
+    </main>
 
-    <!-- SUB-VIEW B: MY PORTFOLIO HOLDINGS -->
-    <section id="subview-portfolio" class="hidden space-y-3">
-      <h3 class="font-black text-slate-800 text-base sm:text-lg px-1" data-i18n="myHoldingsHeading">Stocks You Own</h3>
-      <div id="holdings-list" class="space-y-3"></div>
-    </section>
-
-    <!-- SUB-VIEW C: FAMILY LEADERBOARD -->
-    <section id="subview-leaderboard" class="hidden space-y-3">
-      <div class="flex items-center justify-between px-1">
-        <h3 class="font-black text-slate-800 text-base sm:text-lg" data-i18n="leaderboardHeading">Family Leaderboard</h3>
-        <span id="player-count-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">1 Player</span>
-      </div>
-      <div id="leaderboard-list" class="space-y-2.5"></div>
-    </section>
-
-    <!-- Parent Admin Trigger Footer -->
-    <footer class="pt-6 pb-4 text-center">
-      <button onclick="openAdminGate()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-200/70 hover:bg-slate-200 text-slate-600 font-bold text-xs transition">
+    <!-- Discreet Parent Admin Footer -->
+    <footer class="max-w-2xl mx-auto px-4 pt-6 pb-8 text-center">
+      <button onclick="openAdminGate()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-200/70 hover:bg-slate-200 text-slate-600 font-extrabold text-xs transition">
         <span>🔒</span>
         <span data-i18n="parentControlsBtn">Parent Admin Controls</span>
       </button>
     </footer>
-  </main>
+  </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL: STOCK DETAIL, TREND CHART, BUY/SELL & "EXPLAIN LIKE I'M 10"    -->
-  <!-- ===================================================================== -->
-  <div id="stock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl animate-pop">
-      <!-- Header -->
-      <div class="flex items-start justify-between gap-3 mb-4">
+  <!-- ========================================================= -->
+  <!-- 3. STOCK DETAIL, REAL NEWS & TRADE MODAL                  -->
+  <!-- ========================================================= -->
+  <div id="stock-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center z-50">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div id="modal-stock-icon" class="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-3xl border border-indigo-100">🚇</div>
+          <div id="modal-stock-icon" class="text-4xl w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center shrink-0">🚇</div>
           <div>
             <div class="flex items-center gap-2">
-              <h3 id="modal-stock-name" class="font-black text-xl text-slate-900">MTR Corporation</h3>
-              <span id="modal-stock-ticker" class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">0066.HK</span>
+              <h3 id="modal-stock-name" class="text-xl font-black text-slate-900">MTR Corporation</h3>
+              <span id="modal-stock-ticker" class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 font-black text-xs">0066.HK</span>
             </div>
-            <p id="modal-stock-desc" class="text-xs sm:text-sm text-slate-500 font-medium">Trains & stations across Hong Kong</p>
+            <p id="modal-stock-desc" class="text-xs font-bold text-slate-500 mt-0.5">Trains, stations & shopping malls</p>
           </div>
         </div>
-        <button onclick="closeStockModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-black text-slate-600">✕</button>
+        <button onclick="closeStockModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-lg flex items-center justify-center shrink-0">✕</button>
       </div>
 
-      <!-- Price & 10-Day SVG Trend Chart -->
-      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-4">
-        <div class="flex items-baseline justify-between mb-2">
+      <!-- Price & 10-Day Trend Chart -->
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+        <div class="flex items-baseline justify-between">
           <div>
-            <span class="text-xs font-bold text-slate-400 uppercase" data-i18n="currentPrice">Current Share Price</span>
-            <div id="modal-stock-price" class="text-3xl font-black text-slate-900">HK$28.50</div>
+            <span id="modal-stock-price" class="text-3xl font-black text-slate-900">HK$27.50</span>
+            <span id="modal-stock-change" class="ml-2 text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">+1.8%</span>
           </div>
-          <div id="modal-stock-change" class="px-3 py-1 rounded-xl font-extrabold text-sm bg-emerald-100 text-emerald-700">+2.4%</div>
+          <span class="text-[11px] font-extrabold text-slate-400" data-i18n="trend10DayLabel">10-Day Trend</span>
         </div>
-        <div id="modal-chart-container" class="w-full h-28 mt-2"></div>
-        <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1">
-          <span data-i18n="chartStart">10 Days Ago</span>
-          <span data-i18n="chartToday">Today</span>
+        <div id="modal-chart-box" class="w-full h-24"></div>
+      </div>
+
+      <!-- Your Position Box -->
+      <div class="flex items-center justify-between bg-indigo-50/80 border border-indigo-100 rounded-2xl px-4 py-3 text-xs font-extrabold">
+        <span class="text-indigo-900" data-i18n="youCurrentlyOwnLabel">You currently own:</span>
+        <span id="modal-owned-summary" class="text-indigo-700 font-black">0 shares (HK$0.00)</span>
+      </div>
+
+      <!-- Buy / Sell Action Controls -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black uppercase tracking-wider text-slate-500" data-i18n="tradeAmountLabel">Trade Amount (HK$)</span>
+          <span id="modal-cash-hint" class="text-xs font-extrabold text-emerald-700">Cash: HK$5,000.00</span>
+        </div>
+
+        <!-- Quick Amount Pills -->
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="setTradeAmount(250)" class="py-2 rounded-xl bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-black text-xs">HK$250</button>
+          <button onclick="setTradeAmount(500)" class="py-2 rounded-xl bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-black text-xs">HK$500</button>
+          <button onclick="setTradeAmount(1000)" class="py-2 rounded-xl bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-black text-xs">HK$1,000</button>
+          <button onclick="setTradeAmount('MAX')" class="py-2 rounded-xl bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 font-black text-xs" data-i18n="maxBtn">MAX</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="font-black text-slate-400 text-base">HK$</span>
+          <input id="trade-hkd-input" type="number" min="10" step="10" value="500"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-black text-lg" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="executeTrade('BUY')" class="py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-base shadow-md shadow-emerald-100">
+            🟢 <span data-i18n="buyBtn">BUY</span>
+          </button>
+          <button onclick="executeTrade('SELL')" class="py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-98 text-white font-black text-base shadow-md shadow-rose-100">
+            🔴 <span data-i18n="sellBtn">SELL</span>
+          </button>
         </div>
       </div>
 
-      <!-- Kid-Friendly News + AI "Explain Like I'm 10" -->
-      <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200/80 mb-5">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="text-xs font-black uppercase tracking-wider text-amber-800" data-i18n="latestNewsLabel">📰 Latest Company News</span>
-          <button id="eli10-btn" onclick="triggerExplainLike10()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition flex items-center gap-1">
+      <!-- REAL HK FINANCIAL HEADLINES (3-5 ARTICLES) + ELI10 SUMMARIZER -->
+      <div class="bg-amber-50/70 rounded-2xl border border-amber-200/80 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h4 class="font-black text-sm text-slate-900 flex items-center gap-1.5">
+              <span>📰</span>
+              <span data-i18n="realNewsHeader">Latest HK Market Headlines</span>
+            </h4>
+            <p id="news-source-note" class="text-[11px] font-bold text-slate-500">Live HK financial feeds · Auto-translated</p>
+          </div>
+          <button id="eli10-btn" onclick="explainAllHeadlinesLikeIm10()"
+            class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-xs shrink-0 flex items-center gap-1">
             <span>✨</span>
             <span data-i18n="eli10Btn">Explain Like I'm 10</span>
           </button>
         </div>
-        <p id="modal-headline-text" class="font-bold text-slate-800 text-sm leading-snug"></p>
-        <div id="modal-eli10-box" class="hidden mt-3 pt-3 border-t border-amber-200 text-sm text-slate-700 font-medium leading-relaxed bg-white/80 rounded-xl p-3"></div>
-      </div>
 
-      <!-- Your Current Position -->
-      <div class="flex items-center justify-between bg-indigo-50/70 rounded-2xl px-4 py-3 mb-4 border border-indigo-100">
-        <div>
-          <div class="text-xs font-bold text-indigo-900/70" data-i18n="youOwnLabel">You Currently Own</div>
-          <div id="modal-owned-shares" class="font-black text-indigo-950 text-base">0.00 shares (HK$0.00)</div>
+        <!-- Kid-Friendly 3-to-5 Headline Synthesis Box -->
+        <div id="eli10-summary-box" class="hidden rounded-2xl bg-white border-2 border-indigo-200 p-3.5 space-y-1.5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black uppercase tracking-wider text-indigo-600" data-i18n="eli10Badge">
+              🧠 Big Picture Summary (For 10-Year-Olds)
+            </span>
+            <span id="eli10-mood-pill" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">Positive Vibes</span>
+          </div>
+          <p id="eli10-summary-text" class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed"></p>
         </div>
-        <div class="text-right">
-          <div class="text-xs font-bold text-indigo-900/70" data-i18n="cashLeftLabel">Available Cash</div>
-          <div id="modal-cash-left" class="font-black text-emerald-700 text-base">HK$5,000.00</div>
-        </div>
-      </div>
 
-      <!-- Quick Amount Selector (HKD) -->
-      <div class="mb-4">
-        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2" data-i18n="tradeAmountLabel">
-          Choose Amount to Buy or Sell (HK$)
-        </label>
-        <div class="grid grid-cols-4 gap-2 mb-2.5">
-          <button onclick="setTradeAmount(250)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-100 font-extrabold text-sm text-slate-800 transition">HK$250</button>
-          <button onclick="setTradeAmount(500)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-100 font-extrabold text-sm text-slate-800 transition">HK$500</button>
-          <button onclick="setTradeAmount(1000)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-100 font-extrabold text-sm text-slate-800 transition">HK$1,000</button>
-          <button onclick="setTradeAmount('MAX')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-100 font-extrabold text-sm text-indigo-700 transition" data-i18n="maxBtn">MAX</button>
+        <!-- Headlines List (3 to 5 items) -->
+        <div id="modal-headlines-list" class="space-y-2">
+          <div class="text-xs font-bold text-slate-400 py-3 text-center">Loading HK financial headlines...</div>
         </div>
-        <div class="relative">
-          <span class="absolute left-4 top-1/2 -translate-y-1/2 font-black text-slate-400">HK$</span>
-          <input id="trade-hkd-input" type="number" min="1" step="any" value="500"
-            class="w-full pl-14 pr-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-indigo-500 focus:bg-white font-black text-lg outline-none" />
-        </div>
-      </div>
-
-      <!-- Big Clear Buy & Sell Buttons -->
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="executeTrade('BUY')" class="py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg shadow-emerald-200 active:scale-95 transition" data-i18n="buyBtn">
-          🟢 BUY
-        </button>
-        <button onclick="executeTrade('SELL')" class="py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-lg shadow-lg shadow-rose-200 active:scale-95 transition" data-i18n="sellBtn">
-          🔴 SELL
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL: PARENT PIN GATE & ADMIN CONSOLE                                -->
-  <!-- ===================================================================== -->
-  <div id="admin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-xl rounded-3xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-black text-xl text-slate-900 flex items-center gap-2">
-          <span>👑</span>
+  <!-- ========================================================= -->
+  <!-- 4. SUNDAY 5:00 PM EST WEEKLY ROUND-UP MODAL               -->
+  <!-- ========================================================= -->
+  <div id="sunday-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white w-full max-w-lg rounded-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black text-[11px] uppercase tracking-wider">
+            🗓️ Weekly Family Check-In
+          </span>
+          <h3 class="text-xl font-black text-slate-900 mt-1" data-i18n="sundayModalTitle">
+            Sunday 5:00 PM EST Market Round-Up
+          </h3>
+          <p id="sunday-edition-stamp" class="text-xs font-bold text-slate-500">Edition: Sunday 5:00 PM EST (Monday 6:00 AM HKT)</p>
+        </div>
+        <button onclick="closeSundayRoundupModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black">✕</button>
+      </div>
+
+      <div id="sunday-roundup-body" class="space-y-3"></div>
+
+      <button onclick="closeSundayRoundupModal()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm">
+        Got It! Back to Market 👍
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. PARENT ADMIN PIN GATE & CONSOLE MODAL                  -->
+  <!-- ========================================================= -->
+  <div id="admin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white w-full max-w-lg rounded-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black text-slate-900 flex items-center gap-2">
+          <span>🛡️</span>
           <span data-i18n="adminConsoleTitle">Parent Admin Console</span>
         </h3>
-        <button onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+        <button onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black">✕</button>
       </div>
 
-      <!-- Step 1: PIN Unlock Screen -->
-      <div id="admin-pin-screen" class="space-y-4 py-4 text-center">
-        <p class="text-sm text-slate-600 font-medium" data-i18n="enterPinPrompt">Enter your 4–6 digit Parent PIN to manage the game.</p>
-        <input id="admin-pin-verify" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
-          class="w-48 mx-auto block px-4 py-3.5 rounded-2xl bg-slate-100 border-2 border-slate-200 focus:border-indigo-500 text-center text-2xl font-black tracking-widest outline-none" />
-        <p id="pin-error-msg" class="text-xs font-bold text-rose-600 hidden"></p>
-        <button onclick="verifyAdminPin()" class="px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-md active:scale-95 transition" data-i18n="unlockBtn">
-          Unlock Controls
+      <!-- PIN Unlock View -->
+      <div id="admin-pin-view" class="space-y-4 py-2">
+        <p class="text-xs font-bold text-slate-500" data-i18n="enterAdminPinPrompt">
+          Enter your 4–6 digit Parent PIN to manage rounds, market days & player balances.
+        </p>
+        <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+          class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none font-black text-2xl text-center tracking-[0.5em]" />
+        <p id="admin-lockout-msg" class="hidden text-xs font-black text-rose-600 text-center"></p>
+        <button id="admin-unlock-btn" onclick="verifyAdminPin()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base">
+          🔓 <span data-i18n="unlockAdminBtn">Unlock Controls</span>
         </button>
       </div>
 
-      <!-- Step 2: Unlocked Admin Controls -->
-      <div id="admin-controls-screen" class="hidden space-y-6">
-        <!-- Round Controls -->
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-controls-view" class="hidden space-y-5">
+        <!-- Round & Market Day Controls -->
         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
-          <div class="font-extrabold text-sm text-slate-800 uppercase tracking-wider" data-i18n="roundControlsHeading">
-            📅 Round & Market Day Controls
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1" data-i18n="totalDaysSetting">Total Days in Round</label>
-              <div class="flex gap-1.5">
-                <input id="admin-total-days-input" type="number" min="5" max="365" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 font-black text-base" />
-                <button onclick="adminUpdateTotalDays()" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Save</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1" data-i18n="simulateNextDay">Simulate Market</label>
-              <button onclick="adminAdvanceDay()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition" data-i18n="advanceDayBtn">
-                ⏭️ Next Day (+1)
-              </button>
-            </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-wider text-slate-500">Round Progress</span>
+            <span id="admin-round-status" class="text-xs font-black text-indigo-700">Day 1 of 30</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 pt-2">
-            <button onclick="adminEndRound()" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs sm:text-sm active:scale-95 transition" data-i18n="endRoundBtn">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="adminAdvanceDay()" class="py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-xs">
+              ⏩ Advance +1 Market Day
+            </button>
+            <button onclick="adminEndRound()" class="py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs">
               🏆 End Round & Crown Winner
             </button>
-            <button onclick="adminStartNewRound()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm active:scale-95 transition" data-i18n="newRoundBtn">
-              🔄 Start Fresh Round
-            </button>
           </div>
+
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+            <label class="text-xs font-extrabold text-slate-600">Days Per Round:</label>
+            <div class="flex items-center gap-1.5">
+              <input id="admin-total-days-input" type="number" min="5" max="365" value="30"
+                class="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 font-black text-sm text-center" />
+              <button onclick="adminUpdateTotalDays()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-black text-xs">Save</button>
+            </div>
+          </div>
+
+          <button onclick="adminStartNewRound()" class="w-full py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">
+            🔄 Start Fresh Round (Reset All Players to Starting Cash)
+          </button>
         </div>
 
-        <!-- Manage All Joined Players -->
-        <div class="space-y-3">
-          <div class="font-extrabold text-sm text-slate-800 uppercase tracking-wider" data-i18n="managePlayersHeading">
-            👧 Manage Joined Players & Balances
-          </div>
-          <div id="admin-players-list" class="space-y-3"></div>
+        <!-- All Joined Players Administration -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-black uppercase tracking-wider text-slate-500">Joined Players & Balance Adjustments</h4>
+          <div id="admin-players-list" class="space-y-2.5"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC (FIREBASE v11 + LOCAL FALLBACK + BILINGUAL ENGINE)  -->
-  <!-- ===================================================================== -->
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // -----------------------------------------------------------------------
-    // 1. YOUR PRE-CONFIGURED FIREBASE KEYS FOR GITHUB PAGES LIVE SYNC
-    // -----------------------------------------------------------------------
+    // ---------------------------------------------------------
+    // 1. PRE-FILLED FIREBASE CONFIGURATION (LIVE MULTI-DEVICE)
+    // ---------------------------------------------------------
     const MY_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCgSr5AHyv0Ofuvjeg8G-du1IWua8-yMag",
       authDomain: "hk-junior-market.firebaseapp.com",
@@ -478,667 +553,483 @@
       measurementId: "G-HHYDFFVLXY"
     };
 
-    const APP_NAMESPACE = 'hk_junior_market_v1';
-    const LOCAL_STORAGE_PREFIX = 'hkjm_session_';
-    const SAVED_PLAYER_KEY = 'hkjm_active_player_v1';
+    const RECENT_SESSION_KEY = 'hkjm_recent_session_v4';
+    const LOCAL_STORAGE_PREFIX = 'hkjm_local_session_v4_';
 
-    // -----------------------------------------------------------------------
-    // 2. BILINGUAL DICTIONARY (ENGLISH / 繁體中文)
-    // -----------------------------------------------------------------------
-    let currentLang = localStorage.getItem('hkjm_lang') || 'en';
-
-    const I18N = {
-      en: {
-        appTitle: "HK Junior Market",
-        switchBtn: "Switch",
-        heroBadge: "Family Stock Adventure",
-        heroTitle: "Learn Investing with Real HK Brands!",
-        heroDesc: "Trade Pop Mart, MTR, Vitasoy, MINISO & more using virtual HKD. Compete on the family leaderboard!",
-        tabJoin: "👧 Join Session",
-        tabCreate: "👑 Create (Parent)",
-        sessionCodeLabel: "6-Letter Family Session Code",
-        yourNameLabel: "Your Player Name",
-        pickAvatarLabel: "Pick Your Big Avatar",
-        startInvestingBtn: "🚀 Start Investing!",
-        familyNameLabel: "Family Session Name",
-        roundDaysLabel: "Round Length (Days)",
-        startingCashLabel: "Starting Cash (HK$)",
-        setPinLabel: "Set Parent Admin PIN (4–6 Digits)",
-        pinHint: "Only parents use this PIN to manage balances & days.",
-        createSessionBtn: "✨ Create Family Session",
-        dayLabel: "Day",
-        ofLabel: "of",
-        copyInviteBtn: "Copy Invite Link",
-        cashAvailable: "Cash:",
-        netWorthLabel: "Total Net Worth",
-        tabMarket: "🏪 Market",
-        tabPortfolio: "🎒 My Stocks",
-        tabLeaderboard: "🏆 Family",
-        hkStocksHeading: "10 Hong Kong Brands (HKD)",
-        tapToTrade: "Tap any company to trade & read news",
-        myHoldingsHeading: "Stocks You Own",
-        leaderboardHeading: "Family Leaderboard",
-        parentControlsBtn: "Parent Admin Controls",
-        currentPrice: "Current Share Price",
-        chartStart: "10 Days Ago",
-        chartToday: "Today",
-        latestNewsLabel: "📰 Latest Company News",
-        eli10Btn: "Explain Like I'm 10",
-        youOwnLabel: "You Currently Own",
-        cashLeftLabel: "Available Cash",
-        tradeAmountLabel: "Choose Amount to Buy or Sell (HK$)",
-        maxBtn: "MAX",
-        buyBtn: "🟢 BUY",
-        sellBtn: "🔴 SELL",
-        adminConsoleTitle: "Parent Admin Console",
-        enterPinPrompt: "Enter your 4–6 digit Parent PIN to manage the game.",
-        unlockBtn: "Unlock Controls",
-        roundControlsHeading: "📅 Round & Market Day Controls",
-        totalDaysSetting: "Total Days in Round",
-        simulateNextDay: "Simulate Market",
-        advanceDayBtn: "⏭️ Next Day (+1)",
-        endRoundBtn: "🏆 End Round & Crown Winner",
-        newRoundBtn: "🔄 Start Fresh Round",
-        managePlayersHeading: "👧 Manage Joined Players & Balances"
-      },
-      zh: {
-        appTitle: "港股小玩家",
-        switchBtn: "切換玩家",
-        heroBadge: "親子理財大冒險",
-        heroTitle: "用熟悉的香港品牌學投資！",
-        heroDesc: "使用虛擬港幣買賣泡泡瑪特、港鐵、維他奶、名創優品等股票，登上家庭排行榜！",
-        tabJoin: "👧 加入遊戲",
-        tabCreate: "👑 建立房間 (家長)",
-        sessionCodeLabel: "6位家庭房間代碼",
-        yourNameLabel: "你的玩家名字",
-        pickAvatarLabel: "選擇你的專屬頭像",
-        startInvestingBtn: "🚀 開始投資！",
-        familyNameLabel: "家庭挑戰賽名稱",
-        roundDaysLabel: "每回合天數",
-        startingCashLabel: "起始資金 (HK$)",
-        setPinLabel: "設定家長管理密碼 (4–6位數字)",
-        pinHint: "只有家長可使用此密碼調整餘額及天數。",
-        createSessionBtn: "✨ 建立家庭房間",
-        dayLabel: "第",
-        ofLabel: "天 / 共",
-        copyInviteBtn: "複製邀請連結",
-        cashAvailable: "可用現金：",
-        netWorthLabel: "總資產淨值",
-        tabMarket: "🏪 股票市場",
-        tabPortfolio: "🎒 我的持股",
-        tabLeaderboard: "🏆 家庭榜",
-        hkStocksHeading: "10大香港人氣品牌 (港幣)",
-        tapToTrade: "點擊公司查看走勢、新聞及買賣",
-        myHoldingsHeading: "你持有的股票",
-        leaderboardHeading: "家庭資產排行榜",
-        parentControlsBtn: "家長管理控制台",
-        currentPrice: "目前股價",
-        chartStart: "10天前",
-        chartToday: "今天",
-        latestNewsLabel: "📰 最新公司新聞",
-        eli10Btn: "10歲小朋友也聽得懂",
-        youOwnLabel: "目前持有",
-        cashLeftLabel: "可用現金",
-        tradeAmountLabel: "選擇買入或賣出金額 (HK$)",
-        maxBtn: "全部",
-        buyBtn: "🟢 買入",
-        sellBtn: "🔴 賣出",
-        adminConsoleTitle: "家長管理控制台",
-        enterPinPrompt: "請輸入4至6位家長密碼以管理遊戲。",
-        unlockBtn: "解鎖控制台",
-        roundControlsHeading: "📅 回合與交易日控制",
-        totalDaysSetting: "本回合總天數",
-        simulateNextDay: "模擬市場推進",
-        advanceDayBtn: "⏭️ 進入下一天 (+1)",
-        endRoundBtn: "🏆 結束回合並公佈冠軍",
-        newRoundBtn: "🔄 開始全新回合",
-        managePlayersHeading: "👧 管理玩家與帳戶餘額"
-      }
-    };
-
-    // -----------------------------------------------------------------------
-    // 3. CURATED 10 HONG KONG COMPANIES (WITH MINISO REPLACING BYD)
-    // -----------------------------------------------------------------------
-    const AVATARS = ["🦄", "🐼", "🦊", "🐯", "🐨", "🦁", "🐸", "🐰", "🐶", "🐱", "🦋", "🚀"];
-
-    const BASE_STOCKS = [
+    // ---------------------------------------------------------
+    // 2. 10 CURATED HONG KONG COMPANIES (WITH MINISO)
+    // ---------------------------------------------------------
+    const STOCKS_CATALOG = [
       {
         ticker: "0066.HK",
+        nameEn: "MTR Corporation",
+        nameZh: "港鐵公司",
         icon: "🚇",
-        name: { en: "MTR Corporation", zh: "港鐵公司" },
-        desc: { en: "Trains, stations & shopping malls across HK", zh: "香港鐵路、車站及商場" },
-        basePrice: 28.50,
-        headlines: [
-          {
-            en: "MTR reports higher weekend passenger trips and busy station shops.",
-            zh: "港鐵週末乘客人次上升，車站商店人流暢旺。",
-            eli10: {
-              en: "More families rode the MTR trains and bought snacks in the stations this weekend. When more people buy train tickets, MTR makes more money!",
-              zh: "這個週末有更多家庭搭港鐵並在車站買東西。越多人買車票，港鐵賺到的錢就越多！"
-            }
-          },
-          {
-            en: "MTR invests in new smart train signaling upgrades to reduce delays.",
-            zh: "港鐵投資升級智能列車信號系統以減少延誤。",
-            eli10: {
-              en: "MTR is spending money now to buy better computers for its trains so they arrive on time. Spending money today lowers profits briefly, even though it helps riders later.",
-              zh: "港鐵現在花錢為列車升級更好的電腦系統，讓列車更準時。雖然短期花了一筆錢，但以後大家搭車會更順暢！"
-            }
-          }
+        basePrice: 27.50,
+        descEn: "Hong Kong's trains, stations & station shopping malls",
+        descZh: "香港地鐵列車、車站及商場物業",
+        queryEn: "MTR Corporation 0066 HK stock Hong Kong",
+        queryZh: "港鐵 0066 股價 新聞",
+        fallbackNews: [
+          { title: "MTR passenger ridership rebounds strongly across cross-boundary rail links", source: "SCMP Business", date: "Recent", sentiment: "up" },
+          { title: "MTR shopping malls launch family holiday rewards to boost weekend footfall", source: "HKET", date: "Recent", sentiment: "up" },
+          { title: "Analysts note steady dividend outlook for MTR amid new railway line works", source: "AAStocks", date: "Recent", sentiment: "neutral" }
         ]
       },
       {
         ticker: "9992.HK",
+        nameEn: "Pop Mart",
+        nameZh: "泡泡瑪特",
         icon: "🧸",
-        name: { en: "Pop Mart", zh: "泡泡瑪特" },
-        desc: { en: "Blind-box collectible toys & Molly figures", zh: "盲盒潮流玩具及人氣公仔" },
-        basePrice: 82.00,
-        headlines: [
-          {
-            en: "New Labubu & Molly blind-box series sells out across Hong Kong stores.",
-            zh: "全新 Labubu 及 Molly 盲盒系列在全港門市火速售罄。",
-            eli10: {
-              en: "Kids and collectors lined up to buy Pop Mart's newest mystery toy boxes, and they sold out fast! Selling lots of toys means the company earns bigger profits.",
-              zh: "小朋友和收藏家都排隊搶購泡泡瑪特的新款盲盒，很快就賣光了！玩具大賣代表公司賺到更多利潤。"
-            }
-          },
-          {
-            en: "Pop Mart expands overseas flagship stores in Asia and Europe.",
-            zh: "泡泡瑪特於亞洲及歐洲開設更多海外旗艦店。",
-            eli10: {
-              en: "Pop Mart opened brand-new toy shops in other countries so kids around the world can collect their figures too!",
-              zh: "泡泡瑪特在其他國家開了新的玩具店，讓世界各地的小朋友都能買到他們的公仔！"
-            }
-          }
+        basePrice: 88.40,
+        descEn: "Collectible blind-box toys, Labubu & designer figures",
+        descZh: "盲盒潮玩、Labubu 及設計師公仔",
+        queryEn: "Pop Mart 9992 HK stock toy sales",
+        queryZh: "泡泡瑪特 9992 股價 銷售",
+        fallbackNews: [
+          { title: "Pop Mart overseas store revenue surges as collectible plush toys sell out", source: "Yahoo Finance HK", date: "Recent", sentiment: "up" },
+          { title: "New character series draws long queues at Pop Mart flagship shops in Asia", source: "Ming Pao", date: "Recent", sentiment: "up" },
+          { title: "Toy maker expands theme park and mobile game merchandise partnerships", source: "AAStocks", date: "Recent", sentiment: "up" }
         ]
       },
       {
         ticker: "0700.HK",
+        nameEn: "Tencent",
+        nameZh: "騰訊控股",
         icon: "🎮",
-        name: { en: "Tencent", zh: "騰訊控股" },
-        desc: { en: "Video games, WeChat & digital entertainment", zh: "電子遊戲、微信及數碼娛樂" },
-        basePrice: 415.00,
-        headlines: [
-          {
-            en: "Tencent's new mobile adventure game tops download charts during school holidays.",
-            zh: "騰訊新款手機冒險遊戲在學校假期登上排行榜冠軍。",
-            eli10: {
-              en: "Millions of players downloaded Tencent's new video game during the holidays. When a game becomes super popular, the company earns more from players.",
-              zh: "假期期間有數百萬玩家下載了騰訊的新遊戲。遊戲越受歡迎，公司就能賺取越多收入。"
-            }
-          },
-          {
-            en: "Tencent upgrades cloud AI tools for businesses and creators.",
-            zh: "騰訊為企業及創作者升級雲端人工智能工具。",
-            eli10: {
-              en: "Tencent built faster smart computers that help other companies run their apps smoothly.",
-              zh: "騰訊建造了更快的智能電腦系統，幫助其他公司的應用程式運作得更順暢。"
-            }
-          }
+        basePrice: 412.00,
+        descEn: "Video games, WeChat messaging, music & digital comics",
+        descZh: "電子遊戲、微信社交、音樂及動漫平台",
+        queryEn: "Tencent 0700 HK stock gaming earnings",
+        queryZh: "騰訊 0700 股價 遊戲 業績",
+        fallbackNews: [
+          { title: "Tencent mobile gaming revenue climbs on strong international title launches", source: "SCMP Tech", date: "Recent", sentiment: "up" },
+          { title: "WeChat mini-programs and video accounts see higher daily user engagement", source: "HKET", date: "Recent", sentiment: "up" },
+          { title: "Tencent continues daily share buybacks on the Hong Kong Stock Exchange", source: "AAStocks", date: "Recent", sentiment: "neutral" }
         ]
       },
       {
         ticker: "0345.HK",
+        nameEn: "Vitasoy",
+        nameZh: "維他奶國際",
         icon: "🧃",
-        name: { en: "Vitasoy", zh: "維他奶國際" },
-        desc: { en: "Lemon tea, soy milk & juice boxes", zh: "檸檬茶、維他奶及盒裝飲品" },
-        basePrice: 9.80,
-        headlines: [
-          {
-            en: "Warm sunny weather boosts supermarket sales of Vitasoy Lemon Tea.",
-            zh: "天氣晴朗炎熱，帶動超市維他檸檬茶銷量大增。",
-            eli10: {
-              en: "Because the weather has been warm and sunny, lots of thirsty kids and parents bought cold lemon tea and soy milk!",
-              zh: "因為天氣又熱又晴朗，很多口渴的小朋友和家長都買了冰涼的檸檬茶和維他奶！"
-            }
-          },
-          {
-            en: "Higher packaging and shipping costs slightly squeeze beverage margins.",
-            zh: "包裝及運輸成本上升，令飲品利潤空間輕微受壓。",
-            eli10: {
-              en: "Cardboard drink boxes and delivery trucks cost a bit more this month, so Vitasoy keeps slightly less profit from each drink.",
-              zh: "這個月紙盒包裝和貨車運輸變貴了一點，所以每盒飲品賺到的利潤稍微少了一點點。"
-            }
-          }
+        basePrice: 9.85,
+        descEn: "Vitasoy soy milk, lemon tea & school lunchbox drinks",
+        descZh: "維他奶豆奶、維他檸檬茶及各類飲品",
+        queryEn: "Vitasoy 0345 HK stock Hong Kong drinks",
+        queryZh: "維他奶 0345 股價 業績",
+        fallbackNews: [
+          { title: "Vitasoy improves profit margins as Hong Kong and Mainland beverage sales steady", source: "HKET", date: "Recent", sentiment: "up" },
+          { title: "Lower soybean and packaging costs help Vitasoy boost operating efficiency", source: "AAStocks", date: "Recent", sentiment: "up" },
+          { title: "Vitasoy introduces lower-sugar tea flavors targeting younger students", source: "Ming Pao", date: "Recent", sentiment: "neutral" }
         ]
       },
       {
         ticker: "0341.HK",
+        nameEn: "Café de Coral",
+        nameZh: "大家樂集團",
         icon: "🍛",
-        name: { en: "Café de Coral", zh: "大家樂集團" },
-        desc: { en: "Baked pork chop rice & HK fast-food cafés", zh: "焗豬扒飯及香港連鎖快餐店" },
-        basePrice: 8.40,
-        headlines: [
-          {
-            en: "Family dinner combos and baked pork chop rice promotions draw steady crowds.",
-            zh: "家庭晚餐套餐及招牌焗豬扒飯推廣吸引大批食客。",
-            eli10: {
-              en: "Lots of families visited Café de Coral for dinner deals this week. Full restaurants mean steady money coming in!",
-              zh: "這星期很多家庭去大家樂吃晚餐優惠套餐。餐廳坐滿客人，代表公司有穩定的收入！"
-            }
-          },
-          {
-            en: "Restaurant ingredient and kitchen staff wages rise modestly in Hong Kong.",
-            zh: "香港食材及廚房員工薪金成本溫和上升。",
-            eli10: {
-              en: "Buying fresh food ingredients costs a little more right now, which makes running restaurants slightly pricier.",
-              zh: "現在買新鮮食材的成本貴了一點，令經營餐廳的開支稍微增加。"
-            }
-          }
+        basePrice: 8.20,
+        descEn: "Baked pork chop rice, fast-food restaurants & school catering",
+        descZh: "焗豬扒飯、快餐連鎖店及學校午膳供應",
+        queryEn: "Cafe de Coral 0341 HK stock restaurant",
+        queryZh: "大家樂 0341 股價 餐飲",
+        fallbackNews: [
+          { title: "Café de Coral launches value breakfast and afternoon tea sets to attract diners", source: "HKET", date: "Recent", sentiment: "neutral" },
+          { title: "Weekend cross-border dining trends challenge Hong Kong local restaurant chains", source: "SCMP", date: "Recent", sentiment: "down" },
+          { title: "Digital self-order kiosks help Café de Coral speed up lunch hour service", source: "AAStocks", date: "Recent", sentiment: "up" }
         ]
       },
       {
         ticker: "0293.HK",
+        nameEn: "Cathay Pacific",
+        nameZh: "國泰航空",
         icon: "✈️",
-        name: { en: "Cathay Pacific", zh: "國泰航空" },
-        desc: { en: "Hong Kong's airline flying travelers worldwide", zh: "香港國際航空公司及客貨運" },
-        basePrice: 9.20,
-        headlines: [
-          {
-            en: "Holiday travel bookings surge for flights to Japan, Thailand, and Europe.",
-            zh: "假期飛往日本、泰國及歐洲的機票預訂量急升。",
-            eli10: {
-              en: "Families are booking lots of plane tickets for upcoming holidays! Full airplanes help Cathay Pacific earn more money.",
-              zh: "很多家庭正在預訂假期的機票！飛機坐滿乘客能幫國泰航空賺更多錢。"
-            }
-          },
-          {
-            en: "Global jet fuel prices tick upward, raising airline flight expenses.",
-            zh: "國際航空燃油價格微升，增加航空公司飛行開支。",
-            eli10: {
-              en: "Airplane fuel got a little more expensive this week. Since planes need lots of fuel to fly, the airline's costs went up.",
-              zh: "這星期飛機燃油變貴了一點。因為飛機飛行需要很多燃油，航空公司的成本也跟著上升。"
-            }
-          }
+        basePrice: 8.95,
+        descEn: "Hong Kong's international airline flying travelers worldwide",
+        descZh: "香港國際航空公司及貨運服務",
+        queryEn: "Cathay Pacific 0293 HK stock flights passengers",
+        queryZh: "國泰航空 0293 股價 客運",
+        fallbackNews: [
+          { title: "Cathay Pacific adds new long-haul passenger routes ahead of school holidays", source: "SCMP", date: "Recent", sentiment: "up" },
+          { title: "Strong air cargo demand supports Cathay Pacific monthly revenue growth", source: "Yahoo Finance HK", date: "Recent", sentiment: "up" },
+          { title: "Jet fuel price swings remain a key factor for airline profit margins", source: "AAStocks", date: "Recent", sentiment: "neutral" }
         ]
       },
       {
         ticker: "1810.HK",
+        nameEn: "Xiaomi",
+        nameZh: "小米集團",
         icon: "📱",
-        name: { en: "Xiaomi", zh: "小米集團" },
-        desc: { en: "Smartphones, tablets, watches & smart gadgets", zh: "智能手機、平板電腦及智能家電" },
-        basePrice: 29.40,
-        headlines: [
-          {
-            en: "Xiaomi's new smart watch and tablet bundle wins strong reviews from students.",
-            zh: "小米新款智能手錶及平板電腦套裝大受學生歡迎。",
-            eli10: {
-              en: "Shoppers love Xiaomi's newest tablets and smart watches because they work great without costing too much!",
-              zh: "大家都很喜歡小米的新款平板電腦和智能手錶，因為功能強大又價格實惠！"
-            }
-          },
-          {
-            en: "Tough smartphone competition leads Xiaomi to offer seasonal store discounts.",
-            zh: "智能手機市場競爭激烈，小米推出季節性門市折扣。",
-            eli10: {
-              en: "Xiaomi lowered prices a little to beat rival phone brands. Lower prices bring in shoppers, though profit per phone is smaller.",
-              zh: "為了贏過其他手機品牌，小米稍微降低了價格。雖然吸引更多人買，但每部手機賺的利潤少了一點。"
-            }
-          }
+        basePrice: 28.60,
+        descEn: "Smartphones, tablets, smartwatches & sleek electric cars",
+        descZh: "智能手機、平板電腦、智能手錶及電動車",
+        queryEn: "Xiaomi 1810 HK stock smartphone EV",
+        queryZh: "小米 1810 股價 手機 電動車",
+        fallbackNews: [
+          { title: "Xiaomi smartphone shipments rank top three globally for another quarter", source: "SCMP Tech", date: "Recent", sentiment: "up" },
+          { title: "Strong customer orders push Xiaomi electric vehicle deliveries ahead of target", source: "AAStocks", date: "Recent", sentiment: "up" },
+          { title: "Xiaomi opens new smart-home lifestyle experience stores in shopping malls", source: "HKET", date: "Recent", sentiment: "up" }
         ]
       },
       {
         ticker: "6862.HK",
+        nameEn: "Haidilao",
+        nameZh: "海底撈",
         icon: "🍲",
-        name: { en: "Haidilao", zh: "海底撈" },
-        desc: { en: "Famous hotpot restaurants & noodle dances", zh: "人氣連鎖火鍋店及特色服務" },
-        basePrice: 15.60,
-        headlines: [
-          {
-            en: "Cooler evenings spark weekend queues at Haidilao hotpot restaurants.",
-            zh: "晚間天氣轉涼，海底撈火鍋店週末出現排隊人龍。",
-            eli10: {
-              en: "Cool weather makes people crave warm hotpot! Longer lines outside Haidilao mean more tables of hungry diners.",
-              zh: "天氣轉涼讓大家特別想吃熱騰騰的火鍋！海底撈門口大排長龍，代表生意非常紅火。"
-            }
-          },
-          {
-            en: "Haidilao tests new kid-friendly dessert bars in select city branches.",
-            zh: "海底撈於部分分店試行全新兒童甜品吧。",
-            eli10: {
-              en: "Haidilao is adding fun new ice cream and dessert treats to attract more families with kids!",
-              zh: "海底撈正推出好玩的雪糕和甜品吧，吸引更多帶小朋友的家庭去光顧！"
-            }
-          }
+        basePrice: 16.40,
+        descEn: "Famous hotpot restaurants known for noodle dances & friendly service",
+        descZh: "知名火鍋連鎖店，以撈麵表演及貼心服務聞名",
+        queryEn: "Haidilao 6862 HK stock hotpot restaurant",
+        queryZh: "海底撈 6862 股價 火鍋",
+        fallbackNews: [
+          { title: "Haidilao table turnover rate rises during holiday dining celebrations", source: "AAStocks", date: "Recent", sentiment: "up" },
+          { title: "Hotpot chain tests smaller neighborhood restaurant formats to reach families", source: "HKET", date: "Recent", sentiment: "neutral" },
+          { title: "Competition among casual dining chains keeps menu prices competitive", source: "Ming Pao", date: "Recent", sentiment: "down" }
         ]
       },
       {
         ticker: "0151.HK",
+        nameEn: "Want Want",
+        nameZh: "中國旺旺",
         icon: "🍘",
-        name: { en: "Want Want", zh: "中國旺旺" },
-        desc: { en: "Crispy rice crackers, Hot-Kid milk & snacks", zh: "旺旺仙貝、旺仔牛奶及零食" },
         basePrice: 4.85,
-        headlines: [
-          {
-            en: "Supermarkets stock up early on Want Want gift packs and rice crackers.",
-            zh: "各大超市提早入貨旺旺大禮包及米餅零食。",
-            eli10: {
-              en: "Supermarkets ordered extra boxes of rice crackers and Hot-Kid milk to fill their shelves for families.",
-              zh: "超級市場訂購了更多旺旺仙貝和旺仔牛奶擺上貨架，準備賣給各個家庭。"
-            }
-          },
-          {
-            en: "Sugar and milk powder ingredient prices stay steady, helping snack profits.",
-            zh: "糖及奶粉原材料價格保持平穩，有利零食利潤。",
-            eli10: {
-              en: "The ingredients used to bake rice crackers didn't get more expensive, which is great news for the snack maker!",
-              zh: "製作米餅的食材沒有變貴，這對零食公司來說是個好消息！"
-            }
-          }
+        descEn: "Crispy rice crackers, Hot-Kid milk drinks & childhood snacks",
+        descZh: "旺旺仙貝、雪餅、旺仔牛奶及經典零食",
+        queryEn: "Want Want China 0151 HK stock snacks",
+        queryZh: "中國旺旺 0151 股價 零食",
+        fallbackNews: [
+          { title: "Want Want expands overseas snack exports to Southeast Asia and North America", source: "AAStocks", date: "Recent", sentiment: "up" },
+          { title: "Lower milk powder and sugar costs support Want Want gross profit margins", source: "HKET", date: "Recent", sentiment: "up" },
+          { title: "Festive gift box orders boost seasonal demand for rice crackers and drinks", source: "Yahoo Finance HK", date: "Recent", sentiment: "neutral" }
         ]
       },
       {
         ticker: "9896.HK",
+        nameEn: "MINISO",
+        nameZh: "名創優品",
         icon: "🛍️",
-        name: { en: "MINISO", zh: "名創優品" },
-        desc: { en: "Plushies, Sanrio & Disney character goods", zh: "毛公仔、三麗鷗及迪士尼聯名精品" },
-        basePrice: 36.20,
-        headlines: [
-          {
-            en: "MINISO's new Sanrio & Disney plushie collection sparks huge store traffic.",
-            zh: "名創優品全新三麗鷗及迪士尼毛公仔系列吸引大批顧客。",
-            eli10: {
-              en: "Kids and teens rushed into MINISO to buy cute character plushies and stationery! Busy stores help MINISO's stock grow.",
-              zh: "小朋友和青少年都衝去名創優品買可愛的卡通毛公仔和文具！店裡人山人海，讓公司股價更有活力。"
-            }
-          },
-          {
-            en: "MINISO opens mega lifestyle flagship store in busy Causeway Bay shopping district.",
-            zh: "名創優品於銅鑼灣繁華購物區開設大型旗艦店。",
-            eli10: {
-              en: "MINISO opened a giant new store in one of Hong Kong's busiest shopping areas so even more tourists and families can visit!",
-              zh: "名創優品在香港最熱鬧的購物區開了一間超大旗艦店，讓更多遊客和家庭都能進去逛街！"
-            }
-          }
+        basePrice: 36.80,
+        descEn: "Plushies, Sanrio & Disney character goods & cute lifestyle stores",
+        descZh: "毛公仔、Sanrio 與迪士尼聯乘精品及生活百貨店",
+        queryEn: "MINISO 9896 HK stock stores IP plush",
+        queryZh: "名創優品 9896 股價 門市",
+        fallbackNews: [
+          { title: "MINISO opens giant character-themed flagship stores in major shopping districts", source: "SCMP", date: "Recent", sentiment: "up" },
+          { title: "Collaborations with popular cartoon characters drive strong plushie sales", source: "AAStocks", date: "Recent", sentiment: "up" },
+          { title: "Rapid global store expansion lifts MINISO quarterly revenue", source: "HKET", date: "Recent", sentiment: "up" }
         ]
       }
     ];
 
-    // -----------------------------------------------------------------------
+    const GIANT_AVATARS = ["🐼", "🦄", "🦊", "🐯", "🐨", "🦁", "🐸", "🐙", "🦋", "🐬", "🦖", "🐧", "🦉", "🐰", "🚀"];
+
+    // ---------------------------------------------------------
+    // 3. BILINGUAL UI DICTIONARY (ENGLISH / 繁體中文)
+    // ---------------------------------------------------------
+    const I18N = {
+      en: {
+        appTitle: "HK Junior Market",
+        appSubtitle: "Learn investing with real Hong Kong brands, live family leaderboards & kid-friendly news!",
+        joinTabBtn: "👧 Join Family Game",
+        createTabBtn: "🛡️ Parent Setup",
+        sessionCodeLabel: "6-Character Family Session Code",
+        playerNameLabel: "Your Player Name",
+        pickAvatarLabel: "Pick Your Giant Avatar",
+        startInvestingBtn: "🚀 Start Investing",
+        sessionNameLabel: "Family League Name",
+        startingCashLabel: "Starting Cash (HK$)",
+        roundDaysLabel: "Days Per Round",
+        adminPinSetupLabel: "Create Parent Admin PIN (4–6 Digits)",
+        adminPinHint: "Keeps kids out of Admin Controls. Only you will know this PIN.",
+        yourParentNameLabel: "Your Name (Optional — if you also want to play!)",
+        createSessionBtn: "✨ Create Family Session",
+        sundayBtn: "Sunday Digest",
+        roundCompleteTag: "Round Complete!",
+        roundCompleteSub: "Trading is paused until Parent starts the next round.",
+        totalNetWorthLabel: "Total Net Worth (Cash + Stocks)",
+        cashAvailableLabel: "Cash Available",
+        stocksValueLabel: "Stocks Value",
+        navMarket: "🏪 HK Market (10)",
+        navPortfolio: "🎒 My Stocks",
+        navLeaderboard: "🏆 Family Rank",
+        tapCompanyHint: "Tap any company to read real news & trade",
+        weeklyRoundupLink: "📰 Sunday 5PM EST Round-Up →",
+        myHoldingsTitle: "Companies You Own",
+        familyLeaderboardTitle: "Live Family Leaderboard",
+        copyInviteBtn: "Copy Invite Link",
+        parentControlsBtn: "Parent Admin Controls",
+        trend10DayLabel: "10-Day Trend",
+        youCurrentlyOwnLabel: "You currently own:",
+        tradeAmountLabel: "Trade Amount (HK$)",
+        maxBtn: "MAX",
+        buyBtn: "BUY",
+        sellBtn: "SELL",
+        realNewsHeader: "Latest HK Market Headlines",
+        eli10Btn: "Explain Like I'm 10",
+        eli10Badge: "🧠 Big Picture Summary (For 10-Year-Olds)",
+        sundayModalTitle: "Sunday 5:00 PM EST Market Round-Up",
+        adminConsoleTitle: "Parent Admin Console",
+        enterAdminPinPrompt: "Enter your 4–6 digit Parent PIN to manage rounds, market days & player balances.",
+        unlockAdminBtn: "Unlock Controls"
+      },
+      zh: {
+        appTitle: "香港小小股市通",
+        appSubtitle: "透過熟悉的香港品牌、家庭排行榜及簡易財經新聞學習理財投資！",
+        joinTabBtn: "👧 加入家庭比賽",
+        createTabBtn: "🛡️ 家長建立房間",
+        sessionCodeLabel: "6位數家庭房間代碼",
+        playerNameLabel: "你的玩家名稱",
+        pickAvatarLabel: "選擇你的專屬頭像",
+        startInvestingBtn: "🚀 開始投資之旅",
+        sessionNameLabel: "家庭比賽名稱",
+        startingCashLabel: "起始資金 (港幣 HK$)",
+        roundDaysLabel: "每回合天數",
+        adminPinSetupLabel: "設定家長管理密碼 (4–6位數字)",
+        adminPinHint: "防止小朋友誤按管理設定，只有家長知道此密碼。",
+        yourParentNameLabel: "家長名稱 (選填 — 如家長也想一起玩！)",
+        createSessionBtn: "✨ 建立家庭比賽房間",
+        sundayBtn: "週日總結",
+        roundCompleteTag: "本回合結束！",
+        roundCompleteSub: "交易已暫停，等待家長開啟新一回合。",
+        totalNetWorthLabel: "總資產淨值 (現金 + 股票)",
+        cashAvailableLabel: "可用現金",
+        stocksValueLabel: "股票總值",
+        navMarket: "🏪 港股市場 (10)",
+        navPortfolio: "🎒 我的持股",
+        navLeaderboard: "🏆 家庭排行榜",
+        tapCompanyHint: "點擊任何公司查看真實新聞及買賣股票",
+        weeklyRoundupLink: "📰 週日下午5時 (美東) 每週總結 →",
+        myHoldingsTitle: "你擁有的公司股票",
+        familyLeaderboardTitle: "即時家庭資產排行榜",
+        copyInviteBtn: "複製邀請連結",
+        parentControlsBtn: "家長管理控制台",
+        trend10DayLabel: "10日走勢圖",
+        youCurrentlyOwnLabel: "你目前持有：",
+        tradeAmountLabel: "交易金額 (港幣 HK$)",
+        maxBtn: "全部",
+        buyBtn: "買入",
+        sellBtn: "賣出",
+        realNewsHeader: "最新香港財經頭條 (3–5則)",
+        eli10Btn: "10歲小朋友都聽得明",
+        eli10Badge: "🧠 新聞大意總結 (10歲版)",
+        sundayModalTitle: "週日下午5時 (美東) 每週股市總結",
+        adminConsoleTitle: "家長管理控制台",
+        enterAdminPinPrompt: "請輸入 4–6 位家長管理密碼以調整天數、回合及玩家資金。",
+        unlockAdminBtn: "解鎖管理功能"
+      }
+    };
+
+    // ---------------------------------------------------------
     // 4. APPLICATION STATE & FIREBASE INITIALIZATION
-    // -----------------------------------------------------------------------
+    // ---------------------------------------------------------
     let db = null;
-    let auth = null;
-    let currentUser = null;
     let isCloudConnected = false;
-
-    let activeSessionCode = null;
-    let activePlayerId = null;
+    let currentLang = 'en';
+    let selectedAvatar = GIANT_AVATARS[0];
+    let currentSessionCode = null;
+    let currentPlayerId = null;
     let sessionData = null;
-    let playersMap = {};
-    let unsubscribeSession = null;
-    let unsubscribePlayers = null;
+    let unsubscribeSnapshot = null;
+    let activeStockTicker = null;
+    let newsCache = {};
+    let adminUnlocked = false;
+    let failedPinAttempts = 0;
+    let pinLockoutUntil = 0;
 
-    let selectedAvatar = AVATARS[0];
-    let activeModalTicker = null;
-    let isAdminUnlocked = false;
-    let pinAttempts = 0;
-    let pinLockUntil = 0;
-
-    // Initialize Firebase safely with automatic local fallback
     async function initFirebase() {
       try {
-        const rawConfig = MY_FIREBASE_CONFIG || window.__firebase_config;
-        const firebaseConfig = rawConfig
-          ? (typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig)
-          : null;
-
-        if (!firebaseConfig || !firebaseConfig.apiKey) {
-          setSyncStatus(false, "Local Device Mode");
-          return;
-        }
-
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
+        const app = initializeApp(MY_FIREBASE_CONFIG);
+        const auth = getAuth(app);
         db = getFirestore(app);
-
         await signInAnonymously(auth);
-        onAuthStateChanged(auth, (user) => {
-          if (user) {
-            currentUser = user;
-            isCloudConnected = true;
-            setSyncStatus(true, currentLang === 'zh' ? "雲端即時同步" : "Live Cloud Sync");
-          }
-        });
+        isCloudConnected = true;
+        updateSyncStatus(true);
       } catch (err) {
-        console.warn("Firebase fallback to local mode:", err);
+        console.warn("Cloud sync fallback to local storage:", err);
         isCloudConnected = false;
-        setSyncStatus(false, currentLang === 'zh' ? "本機模式" : "Local Mode");
+        updateSyncStatus(false);
       }
     }
 
-    function setSyncStatus(online, label) {
+    function updateSyncStatus(online) {
       const dot = document.getElementById('sync-dot');
-      const txt = document.getElementById('sync-label');
-      dot.className = `w-2 h-2 rounded-full inline-block ${online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`;
-      txt.textContent = label;
+      const text = document.getElementById('sync-badge-text');
+      if (online) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        text.textContent = currentLang === 'zh' ? "雲端即時同步已連線" : "Live Multi-Device Sync Ready";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        text.textContent = currentLang === 'zh' ? "本機離線模式" : "Local Device Mode";
+      }
     }
 
-    // -----------------------------------------------------------------------
-    // 5. HELPER UTILITIES (HASHING, PRICE GENERATOR, TOASTS)
-    // -----------------------------------------------------------------------
+    // ---------------------------------------------------------
+    // 5. HELPER UTILITIES (HASHING, FORMATTING, TOASTS)
+    // ---------------------------------------------------------
     async function hashPin(pin, salt) {
-      const enc = new TextEncoder().encode(`${salt}:${pin}`);
-      const buf = await crypto.subtle.digest('SHA-256', enc);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const encoder = new TextEncoder();
+      const data = encoder.encode(`${salt}:${pin}`);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
     function generateSessionCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "";
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      let code = "HK";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        info: 'bg-slate-900 text-white'
-      };
-      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl font-bold text-sm text-center animate-pop`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
-    }
-
     function formatHKD(num) {
-      return "HK$" + Number(num || 0).toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return "HK$" + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // Generate initial 10-day historical prices & news index for a new session
-    function createInitialMarketState() {
-      const market = {};
-      BASE_STOCKS.forEach((s) => {
-        const history = [];
-        let p = s.basePrice * (0.94 + Math.random() * 0.12);
-        for (let i = 0; i < 10; i++) {
-          history.push(Number(p.toFixed(2)));
-          const move = 1 + (Math.random() - 0.48) * 0.05;
-          p = Math.max(1, p * move);
-        }
-        market[s.ticker] = {
-          price: history[history.length - 1],
-          prevPrice: history[history.length - 2],
-          history,
-          headlineIdx: 0
-        };
-      });
-      return market;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] max-w-sm w-[92%] px-4 py-3 rounded-2xl shadow-xl font-extrabold text-sm text-white text-center transition-all ${
+        type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-indigo-600'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    // -----------------------------------------------------------------------
-    // 6. DATA LAYER (FIRESTORE WITH AUTOMATIC LOCALSTORAGE FALLBACK)
-    // -----------------------------------------------------------------------
-    function getLocalSession(code) {
-      try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_PREFIX + code);
-        return raw ? JSON.parse(raw) : null;
-      } catch { return null; }
-    }
-
-    function saveLocalSession(code, sData, pMap) {
-      localStorage.setItem(LOCAL_STORAGE_PREFIX + code, JSON.stringify({ session: sData, players: pMap }));
-    }
-
-    async function fetchSessionOnce(code) {
-      if (isCloudConnected && db) {
-        try {
-          const snap = await Promise.race([
-            getDoc(doc(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code)),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))
-          ]);
-          if (snap.exists()) return snap.data();
-        } catch (e) {
-          console.warn("Cloud fetch failed, checking local:", e);
-        }
-      }
-      const local = getLocalSession(code);
-      return local ? local.session : null;
-    }
-
-    async function writeSessionData(code, data) {
-      const local = getLocalSession(code) || { session: data, players: {} };
-      local.session = data;
-      saveLocalSession(code, local.session, local.players);
-
-      if (isCloudConnected && db) {
-        try {
-          await setDoc(doc(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code), data, { merge: true });
-        } catch (e) {
-          console.warn("Cloud session write fallback:", e);
-        }
-      }
-      sessionData = data;
-      renderGameUI();
-    }
-
-    async function writePlayerData(code, playerId, pData) {
-      const local = getLocalSession(code) || { session: sessionData, players: {} };
-      local.players[playerId] = pData;
-      saveLocalSession(code, local.session, local.players);
-
-      if (isCloudConnected && db) {
-        try {
-          await setDoc(doc(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code, 'players', playerId), pData, { merge: true });
-        } catch (e) {
-          console.warn("Cloud player write fallback:", e);
-        }
-      }
-      playersMap[playerId] = pData;
-      renderGameUI();
-    }
-
-    function subscribeToSession(code) {
-      if (unsubscribeSession) unsubscribeSession();
-      if (unsubscribePlayers) unsubscribePlayers();
-
-      // Load local cache immediately for instant responsiveness
-      const cached = getLocalSession(code);
-      if (cached) {
-        sessionData = cached.session;
-        playersMap = cached.players || {};
-        renderGameUI();
-      }
-
-      if (isCloudConnected && db) {
-        const sessionRef = doc(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code);
-        unsubscribeSession = onSnapshot(sessionRef, (snap) => {
-          if (snap.exists()) {
-            sessionData = snap.data();
-            const loc = getLocalSession(code) || { players: playersMap };
-            saveLocalSession(code, sessionData, loc.players);
-            renderGameUI();
-          }
-        });
-
-        const playersCol = collection(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code, 'players');
-        unsubscribePlayers = onSnapshot(playersCol, (querySnap) => {
-          const updated = {};
-          querySnap.forEach((d) => { updated[d.id] = d.data(); });
-          playersMap = updated;
-          saveLocalSession(code, sessionData, playersMap);
-          checkIncomingBonusAlert();
-          renderGameUI();
-        });
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 7. LOBBY ACTIONS: CREATE OR JOIN FAMILY SESSION
-    // -----------------------------------------------------------------------
-    window.setLobbyTab = function(tab) {
-      const isJoin = tab === 'join';
-      document.getElementById('join-session-card').classList.toggle('hidden', !isJoin);
-      document.getElementById('create-session-card').classList.toggle('hidden', isJoin);
-
-      document.getElementById('tab-join-btn').className = isJoin
-        ? "py-3 rounded-xl font-extrabold text-sm sm:text-base bg-white text-indigo-600 shadow-sm transition"
-        : "py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition";
-      document.getElementById('tab-create-btn').className = !isJoin
-        ? "py-3 rounded-xl font-extrabold text-sm sm:text-base bg-white text-emerald-600 shadow-sm transition"
-        : "py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition";
-    };
-
-    function renderAvatarPicker() {
+    // ---------------------------------------------------------
+    // 6. LOBBY & SESSION MANAGEMENT (CREATE / JOIN / SYNC)
+    // ---------------------------------------------------------
+    function renderAvatarGrid() {
       const grid = document.getElementById('avatar-grid');
-      grid.innerHTML = AVATARS.map((emo) => `
-        <button type="button" onclick="selectAvatar('${emo}')"
-          class="aspect-square rounded-2xl text-3xl sm:text-4xl flex items-center justify-center transition active:scale-90 border-2 ${selectedAvatar === emo ? 'bg-indigo-100 border-indigo-600 shadow-md scale-105' : 'bg-slate-100 border-transparent hover:bg-slate-200'}">
-          ${emo}
+      grid.innerHTML = GIANT_AVATARS.map(av => `
+        <button type="button" onclick="selectAvatar('${av}')"
+          class="text-3xl sm:text-4xl py-2.5 rounded-2xl border-2 transition flex items-center justify-center ${
+            selectedAvatar === av ? 'bg-indigo-50 border-indigo-500 scale-105 shadow-xs' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+          }">
+          ${av}
         </button>
       `).join('');
     }
 
-    window.selectAvatar = function(emo) {
-      selectedAvatar = emo;
-      renderAvatarPicker();
+    window.selectAvatar = function(av) {
+      selectedAvatar = av;
+      renderAvatarGrid();
     };
 
+    window.switchLobbyTab = function(tab) {
+      const isJoin = tab === 'join';
+      document.getElementById('panel-join').classList.toggle('hidden', !isJoin);
+      document.getElementById('panel-create').classList.toggle('hidden', isJoin);
+      document.getElementById('tab-join-btn').className = isJoin
+        ? "py-2.5 rounded-xl bg-white text-indigo-700 font-black text-sm shadow-xs transition"
+        : "py-2.5 rounded-xl text-slate-600 font-extrabold text-sm transition";
+      document.getElementById('tab-create-btn').className = !isJoin
+        ? "py-2.5 rounded-xl bg-white text-emerald-700 font-black text-sm shadow-xs transition"
+        : "py-2.5 rounded-xl text-slate-600 font-extrabold text-sm transition";
+    };
+
+    function buildInitialMarketState() {
+      const stocks = {};
+      STOCKS_CATALOG.forEach(s => {
+        // Generate realistic 10-day historical prices ending at basePrice
+        const history = [];
+        let p = s.basePrice * (0.95 + Math.random() * 0.08);
+        for (let i = 0; i < 9; i++) {
+          history.push(Number(p.toFixed(2)));
+          p = p * (1 + (Math.random() - 0.49) * 0.035);
+        }
+        history.push(s.basePrice);
+        stocks[s.ticker] = {
+          price: s.basePrice,
+          prevPrice: history[8],
+          history
+        };
+      });
+      return stocks;
+    }
+
+    async function saveSessionState(code, data) {
+      localStorage.setItem(LOCAL_STORAGE_PREFIX + code, JSON.stringify(data));
+      if (isCloudConnected && db) {
+        try {
+          await setDoc(doc(db, "hk_junior_sessions", code), data);
+        } catch (err) {
+          console.warn("Firestore write fallback:", err);
+        }
+      }
+    }
+
+    async function loadSessionOnce(code) {
+      if (isCloudConnected && db) {
+        try {
+          const snap = await getDoc(doc(db, "hk_junior_sessions", code));
+          if (snap.exists()) return snap.data();
+        } catch (err) {
+          console.warn("Firestore read fallback:", err);
+        }
+      }
+      const raw = localStorage.getItem(LOCAL_STORAGE_PREFIX + code);
+      return raw ? JSON.parse(raw) : null;
+    }
+
     window.handleCreateSession = async function() {
-      const title = document.getElementById('create-title-input').value.trim() || "Family HK Market";
-      const totalDays = Math.max(5, Math.min(365, parseInt(document.getElementById('create-days-input').value) || 30));
-      const startingCash = Math.max(100, parseFloat(document.getElementById('create-cash-input').value) || 5000);
-      const pin = document.getElementById('create-pin-input').value.trim();
+      const leagueName = document.getElementById('create-session-name').value.trim() || "Family Market Cup";
+      const startingCash = Math.max(500, Number(document.getElementById('create-starting-cash').value) || 5000);
+      const totalDays = Math.max(5, Math.min(365, Number(document.getElementById('create-round-days').value) || 30));
+      const pin = document.getElementById('create-admin-pin').value.trim();
+      const parentName = document.getElementById('create-parent-name').value.trim();
 
       if (!/^\d{4,6}$/.test(pin)) {
-        showToast(currentLang === 'zh' ? "請輸入4至6位數字密碼" : "Please set a 4–6 digit numeric PIN", "error");
+        showToast(currentLang === 'zh' ? "請輸入 4 至 6 位數字密碼" : "Please enter a 4 to 6 digit numeric PIN", "error");
         return;
       }
 
       const btn = document.getElementById('create-submit-btn');
       btn.disabled = true;
-      btn.style.opacity = "0.7";
 
-      try {
-        const code = generateSessionCode();
-        const salt = Math.random().toString(36).slice(2, 10);
-        const pinHash = await hashPin(pin, salt);
+      const code = generateSessionCode();
+      const salt = Math.random().toString(36).substring(2, 10);
+      const pinHash = await hashPin(pin, salt);
 
-        const newSession = {
-          code,
-          title,
-          totalDays,
-          currentDay: 1,
-          startingCash,
-          status: 'ACTIVE',
-          pinSalt: salt,
-          pinHash,
-          market: createInitialMarketState(),
-          createdAt: Date.now()
+      const players = {};
+      let firstPlayerId = null;
+      if (parentName) {
+        firstPlayerId = "p_" + parentName.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, '') + "_" + Date.now().toString(36).slice(-3);
+        players[firstPlayerId] = {
+          id: firstPlayerId,
+          name: parentName,
+          avatar: "🦁",
+          cash: startingCash,
+          holdings: {},
+          lastBonusNote: null
         };
+      }
 
-        await writeSessionData(code, newSession);
+      const newSession = {
+        code,
+        leagueName,
+        startingCash,
+        totalDays,
+        currentDay: 1,
+        roundEnded: false,
+        winnerText: "",
+        pinSalt: salt,
+        pinHash,
+        market: buildInitialMarketState(),
+        players,
+        updatedAt: Date.now()
+      };
 
-        // Pre-fill join code and switch to Join tab so parent can also join or share link
+      await saveSessionState(code, newSession);
+      btn.disabled = false;
+
+      if (firstPlayerId) {
+        enterGameSession(code, firstPlayerId, newSession);
+        showToast(`Created ${code}! Share the invite link with your kids.`, "success");
+      } else {
         document.getElementById('join-code-input').value = code;
-        setLobbyTab('join');
-        showToast(currentLang === 'zh' ? `房間已建立！代碼：${code}` : `Session Created! Code: ${code} — Enter your name to join!`, "success");
-      } finally {
-        btn.disabled = false;
-        btn.style.opacity = "1";
+        switchLobbyTab('join');
+        showToast(`Session ${code} created! Enter a player name to join.`, "success");
       }
     };
 
@@ -1147,249 +1038,295 @@
       const name = document.getElementById('join-name-input').value.trim();
 
       if (code.length < 4) {
-        showToast(currentLang === 'zh' ? "請輸入6位房間代碼" : "Please enter the 6-letter session code", "error");
+        showToast(currentLang === 'zh' ? "請輸入有效的房間代碼" : "Please enter a valid Session Code", "error");
         return;
       }
       if (!name) {
-        showToast(currentLang === 'zh' ? "請輸入你的名字" : "Please enter your player name", "error");
+        showToast(currentLang === 'zh' ? "請輸入你的玩家名稱" : "Please enter your Player Name", "error");
         return;
       }
 
       const btn = document.getElementById('join-submit-btn');
       btn.disabled = true;
-      btn.style.opacity = "0.7";
 
-      try {
-        const foundSession = await fetchSessionOnce(code);
-        if (!foundSession) {
-          showToast(currentLang === 'zh' ? "找不到此房間代碼，請再檢查一次" : "Session code not found. Double-check the code!", "error");
-          return;
-        }
+      let existing = await loadSessionOnce(code);
+      if (!existing) {
+        btn.disabled = false;
+        showToast(currentLang === 'zh' ? "找不到此房間代碼，請確認代碼是否正確" : "Session not found! Check the 6-character code.", "error");
+        return;
+      }
 
-        sessionData = foundSession;
-        activeSessionCode = code;
+      // Match existing player by case-insensitive name so kids can resume easily
+      const normalized = name.toLowerCase();
+      let matchedPlayer = Object.values(existing.players || {}).find(p => p.name.toLowerCase() === normalized);
 
-        // Deterministic player ID per name in session so re-entering resumes profile
-        const cleanKey = name.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, '_');
-        activePlayerId = `player_${cleanKey}`;
-
-        // Check if player already exists
-        let existingPlayer = null;
-        if (isCloudConnected && db) {
-          try {
-            const pSnap = await getDoc(doc(db, 'artifacts', APP_NAMESPACE, 'public', 'data', 'sessions', code, 'players', activePlayerId));
-            if (pSnap.exists()) existingPlayer = pSnap.data();
-          } catch {}
-        }
-        if (!existingPlayer) {
-          const loc = getLocalSession(code);
-          if (loc && loc.players && loc.players[activePlayerId]) {
-            existingPlayer = loc.players[activePlayerId];
-          }
-        }
-
-        const playerObj = existingPlayer || {
-          id: activePlayerId,
+      if (!matchedPlayer) {
+        const pid = "p_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        matchedPlayer = {
+          id: pid,
           name,
           avatar: selectedAvatar,
-          cash: Number(foundSession.startingCash || 5000),
+          cash: existing.startingCash || 5000,
           holdings: {},
-          lastBonusId: null,
-          joinedAt: Date.now()
+          lastBonusNote: null
         };
-
-        // Update avatar if returning player picked a new one
-        playerObj.avatar = selectedAvatar;
-        playerObj.name = name;
-
-        await writePlayerData(code, activePlayerId, playerObj);
-        localStorage.setItem(SAVED_PLAYER_KEY, JSON.stringify({ code, playerId: activePlayerId, name, avatar: selectedAvatar }));
-
-        enterGameView();
-      } finally {
-        btn.disabled = false;
-        btn.style.opacity = "1";
+        existing.players = existing.players || {};
+        existing.players[pid] = matchedPlayer;
+        await saveSessionState(code, existing);
+      } else if (matchedPlayer.avatar !== selectedAvatar) {
+        matchedPlayer.avatar = selectedAvatar;
+        await saveSessionState(code, existing);
       }
+
+      btn.disabled = false;
+      enterGameSession(code, matchedPlayer.id, existing);
     };
 
-    function enterGameView() {
-      document.getElementById('lobby-view').classList.add('hidden');
-      document.getElementById('game-view').classList.remove('hidden');
-      document.getElementById('switch-profile-btn').classList.remove('hidden');
-      subscribeToSession(activeSessionCode);
-      renderGameUI();
+    function enterGameSession(code, playerId, initialData) {
+      currentSessionCode = code;
+      currentPlayerId = playerId;
+      sessionData = initialData;
+
+      localStorage.setItem(RECENT_SESSION_KEY, JSON.stringify({ code, playerId }));
+      const url = new URL(window.location.href);
+      url.searchParams.set('session', code);
+      window.history.replaceState({}, '', url);
+
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      if (isCloudConnected && db) {
+        unsubscribeSnapshot = onSnapshot(doc(db, "hk_junior_sessions", code), (snap) => {
+          if (snap.exists()) {
+            sessionData = snap.data();
+            localStorage.setItem(LOCAL_STORAGE_PREFIX + code, JSON.stringify(sessionData));
+            renderDashboard();
+          }
+        });
+      }
+
+      renderDashboard();
     }
 
-    window.leavePlayerProfile = function() {
-      if (unsubscribeSession) unsubscribeSession();
-      if (unsubscribePlayers) unsubscribePlayers();
-      localStorage.removeItem(SAVED_PLAYER_KEY);
-      activePlayerId = null;
-      isAdminUnlocked = false;
-      document.getElementById('game-view').classList.add('hidden');
-      document.getElementById('switch-profile-btn').classList.add('hidden');
-      document.getElementById('lobby-view').classList.remove('hidden');
+    window.leaveSessionToLobby = function() {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+      checkRecentSession();
+    };
+
+    function checkRecentSession() {
+      try {
+        const raw = localStorage.getItem(RECENT_SESSION_KEY);
+        if (!raw) return;
+        const { code, playerId } = JSON.parse(raw);
+        const cached = localStorage.getItem(LOCAL_STORAGE_PREFIX + code);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          const p = parsed.players?.[playerId];
+          if (p) {
+            const box = document.getElementById('recent-session-box');
+            const btn = document.getElementById('resume-recent-btn');
+            btn.textContent = currentLang === 'zh'
+              ? `⚡ 快速返回：${p.avatar} ${p.name} (房間 ${code})`
+              : `⚡ Quick Resume: ${p.avatar} ${p.name} (Session ${code})`;
+            box.classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    }
+
+    window.resumeRecentSession = async function() {
+      const raw = localStorage.getItem(RECENT_SESSION_KEY);
+      if (!raw) return;
+      const { code, playerId } = JSON.parse(raw);
+      const data = await loadSessionOnce(code);
+      if (data && data.players?.[playerId]) {
+        enterGameSession(code, playerId, data);
+      }
     };
 
     window.copyInviteLink = function() {
-      if (!activeSessionCode) return;
+      if (!currentSessionCode) return;
       const url = new URL(window.location.href);
-      url.searchParams.set('session', activeSessionCode);
+      url.searchParams.set('session', currentSessionCode);
       const shareStr = url.toString();
 
-      const temp = document.createElement('textarea');
-      temp.value = shareStr;
-      document.body.appendChild(temp);
-      temp.select();
+      const tempInput = document.createElement('input');
+      tempInput.value = shareStr;
+      document.body.appendChild(tempInput);
+      tempInput.select();
       document.execCommand('copy');
-      document.body.removeChild(temp);
+      document.body.removeChild(tempInput);
 
-      showToast(currentLang === 'zh' ? "已複製邀請連結！可貼上至 WhatsApp" : "Invite link copied! Paste into WhatsApp 🎉", "success");
+      showToast(
+        currentLang === 'zh'
+          ? `已複製邀請連結！貼上到 WhatsApp 即可加入 (${currentSessionCode})`
+          : `Invite link copied! Paste into WhatsApp to join (${currentSessionCode})`,
+        "success"
+      );
     };
 
-    // -----------------------------------------------------------------------
-    // 8. RENDERING MARKET, PORTFOLIO & FAMILY LEADERBOARD
-    // -----------------------------------------------------------------------
-    function computePlayerNetWorth(player) {
-      if (!player || !sessionData) return 0;
-      let stockVal = 0;
+    // ---------------------------------------------------------
+    // 7. DASHBOARD RENDERING (PORTFOLIO, MARKET, LEADERBOARD)
+    // ---------------------------------------------------------
+    function computePlayerMetrics(player) {
+      let stocksVal = 0;
       const holdings = player.holdings || {};
-      for (const [ticker, shares] of Object.entries(holdings)) {
+      Object.entries(holdings).forEach(([ticker, shares]) => {
         const price = sessionData.market?.[ticker]?.price || 0;
-        stockVal += Number(shares) * price;
-      }
-      return Number(player.cash || 0) + stockVal;
+        stocksVal += shares * price;
+      });
+      const cash = Number(player.cash || 0);
+      const netWorth = cash + stocksVal;
+      const startCash = Number(sessionData.startingCash || 5000);
+      const pnl = netWorth - startCash;
+      const pnlPct = startCash > 0 ? (pnl / startCash) * 100 : 0;
+      return { cash, stocksVal, netWorth, pnl, pnlPct };
     }
 
-    function buildSparklineSVG(history, isUp) {
-      if (!history || history.length < 2) return '';
-      const min = Math.min(...history);
-      const max = Math.max(...history);
-      const range = max - min || 1;
-      const w = 80, h = 28;
-      const pts = history.map((val, idx) => {
-        const x = (idx / (history.length - 1)) * w;
-        const y = h - ((val - min) / range) * (h - 6) - 3;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(' ');
-      const stroke = isUp ? '#10b981' : '#f43f5e';
-      return `<svg width="${w}" height="${h}" class="overflow-visible"><polyline fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
-    }
+    function renderDashboard() {
+      if (!sessionData || !currentPlayerId) return;
+      const me = sessionData.players?.[currentPlayerId];
+      if (!me) return;
 
-    function renderGameUI() {
-      if (!sessionData) return;
-
-      // Update Header Banner
-      document.getElementById('session-title-display').textContent = sessionData.title || "Family Market";
-      document.getElementById('session-code-badge').textContent = sessionData.code;
-      document.getElementById('round-day-display').textContent = sessionData.currentDay || 1;
-      document.getElementById('round-total-display').textContent = sessionData.totalDays || 30;
-      document.getElementById('round-status-badge').textContent = sessionData.status === 'ENDED'
-        ? (currentLang === 'zh' ? '已結束' : 'Ended')
-        : (currentLang === 'zh' ? '進行中' : 'Active');
-
-      // Update Current Player Card
-      const me = playersMap[activePlayerId];
-      if (me) {
-        const netWorth = computePlayerNetWorth(me);
-        const startCash = Number(sessionData.startingCash || 5000);
-        const diff = netWorth - startCash;
-        const pct = startCash > 0 ? (diff / startCash) * 100 : 0;
-
-        document.getElementById('player-avatar-display').textContent = me.avatar || "🦄";
-        document.getElementById('player-name-display').textContent = me.name;
-        document.getElementById('player-cash-display').textContent = formatHKD(me.cash);
-        document.getElementById('player-networth-display').textContent = formatHKD(netWorth);
-
-        const pnlEl = document.getElementById('player-pnl-display');
-        const sign = diff >= 0 ? "+" : "";
-        pnlEl.textContent = `${sign}${pct.toFixed(1)}% (${sign}${formatHKD(diff)})`;
-        pnlEl.className = `text-xs font-extrabold ${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+      // Check for unread Parent Bonus Note
+      if (me.lastBonusNote && me.lastBonusNote.id !== me._seenBonusId) {
+        me._seenBonusId = me.lastBonusNote.id;
+        document.getElementById('bonus-alert-title').textContent = me.lastBonusNote.title || "Bonus Update!";
+        document.getElementById('bonus-alert-text').textContent = me.lastBonusNote.message || "";
+        document.getElementById('bonus-alert-modal').classList.remove('hidden');
+        document.getElementById('bonus-alert-modal').classList.add('flex');
       }
 
-      renderStocksList(me);
-      renderHoldingsList(me);
+      // Header Info
+      document.getElementById('header-avatar').textContent = me.avatar || "🐼";
+      document.getElementById('header-player-name').textContent = me.name;
+      document.getElementById('header-session-code').textContent = sessionData.code;
+      document.getElementById('header-day-pill').textContent = currentLang === 'zh'
+        ? `第 ${sessionData.currentDay}/${sessionData.totalDays} 日`
+        : `Day ${sessionData.currentDay}/${sessionData.totalDays}`;
+
+      // Round Ended Banner
+      const endedBanner = document.getElementById('round-ended-banner');
+      if (sessionData.roundEnded) {
+        endedBanner.classList.remove('hidden');
+        document.getElementById('round-winner-headline').textContent = sessionData.winnerText || "Champion Crowned!";
+      } else {
+        endedBanner.classList.add('hidden');
+      }
+
+      // Portfolio Metrics
+      const m = computePlayerMetrics(me);
+      document.getElementById('stat-net-worth').textContent = formatHKD(m.netWorth);
+      document.getElementById('stat-cash').textContent = formatHKD(m.cash);
+      document.getElementById('stat-stocks-val').textContent = formatHKD(m.stocksVal);
+      const sign = m.pnl >= 0 ? "+" : "";
+      document.getElementById('stat-pnl-badge').textContent = `${sign}${formatHKD(m.pnl)} (${sign}${m.pnlPct.toFixed(1)}%)`;
+
+      renderMarketGrid(me);
+      renderPortfolioList(me);
       renderLeaderboard();
-      if (isAdminUnlocked) renderAdminPlayersList();
+      if (adminUnlocked) renderAdminPlayersList();
     }
 
-    function renderStocksList(me) {
-      const container = document.getElementById('stocks-list');
-      const market = sessionData.market || {};
+    window.dismissBonusAlert = async function() {
+      document.getElementById('bonus-alert-modal').classList.add('hidden');
+      document.getElementById('bonus-alert-modal').classList.remove('flex');
+      if (sessionData?.players?.[currentPlayerId]) {
+        sessionData.players[currentPlayerId].lastBonusNote = null;
+        await saveSessionState(currentSessionCode, sessionData);
+      }
+    };
 
-      container.innerHTML = BASE_STOCKS.map((s) => {
-        const m = market[s.ticker] || { price: s.basePrice, prevPrice: s.basePrice, history: [s.basePrice, s.basePrice] };
-        const pct = m.prevPrice > 0 ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
-        const isUp = pct >= 0;
-        const ownedShares = me?.holdings?.[s.ticker] || 0;
+    window.switchMainTab = function(tab) {
+      ['market', 'portfolio', 'leaderboard'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}-btn`).className = t === tab
+          ? "py-2.5 rounded-xl bg-white text-indigo-700 font-black text-xs sm:text-sm shadow-xs transition"
+          : "py-2.5 rounded-xl text-slate-600 font-extrabold text-xs sm:text-sm transition";
+      });
+    };
+
+    function renderMarketGrid(me) {
+      const container = document.getElementById('stock-list-container');
+      container.innerHTML = STOCKS_CATALOG.map(s => {
+        const mkt = sessionData.market?.[s.ticker] || { price: s.basePrice, prevPrice: s.basePrice };
+        const diffPct = mkt.prevPrice > 0 ? ((mkt.price - mkt.prevPrice) / mkt.prevPrice) * 100 : 0;
+        const isUp = diffPct >= 0;
+        const ownedShares = me.holdings?.[s.ticker] || 0;
+        const displayName = currentLang === 'zh' ? s.nameZh : s.nameEn;
+        const displayDesc = currentLang === 'zh' ? s.descZh : s.descEn;
 
         return `
-          <button onclick="openStockModal('${s.ticker}')"
-            class="bg-white hover:bg-indigo-50/40 rounded-3xl p-4 border border-slate-200/90 shadow-sm text-left transition active:scale-[0.98] flex flex-col justify-between gap-3">
+          <div onclick="openStockModal('${s.ticker}')"
+            class="card-press cursor-pointer bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs hover:border-indigo-300 flex flex-col justify-between gap-3">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">
-                  ${s.icon}
-                </div>
-                <div>
-                  <div class="font-black text-slate-900 text-base leading-tight">${s.name[currentLang]}</div>
-                  <div class="text-xs font-bold text-slate-400">${s.ticker}</div>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-3xl w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">${s.icon}</div>
+                <div class="min-w-0">
+                  <div class="font-black text-base text-slate-900 truncate">${displayName}</div>
+                  <div class="text-[11px] font-extrabold text-slate-400">${s.ticker}</div>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                ${isUp ? '▲' : '▼'} ${Math.abs(pct).toFixed(1)}%
+              <div class="text-right shrink-0">
+                <div class="font-black text-base text-slate-900">HK$${mkt.price.toFixed(2)}</div>
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-black ${
+                  isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                }">
+                  ${isUp ? '▲' : '▼'} ${Math.abs(diffPct).toFixed(1)}%
+                </span>
+              </div>
+            </div>
+            <p class="text-xs font-bold text-slate-500 line-clamp-1">${displayDesc}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] font-extrabold">
+              <span class="${ownedShares > 0 ? 'text-indigo-600' : 'text-slate-400'}">
+                ${ownedShares > 0
+                  ? (currentLang === 'zh' ? `持有 ${ownedShares.toFixed(2)} 股` : `Owned: ${ownedShares.toFixed(2)} sh`)
+                  : (currentLang === 'zh' ? '尚未持有' : 'Not owned yet')}
               </span>
+              <span class="text-indigo-600 font-black">${currentLang === 'zh' ? '新聞與交易 →' : 'News & Trade →'}</span>
             </div>
-
-            <p class="text-xs text-slate-500 font-medium line-clamp-1">${s.desc[currentLang]}</p>
-
-            <div class="flex items-end justify-between pt-1 border-t border-slate-100">
-              <div>
-                <div class="text-lg font-black text-slate-900">${formatHKD(m.price)}</div>
-                ${ownedShares > 0 ? `<div class="text-[11px] font-extrabold text-indigo-600">🎒 ${ownedShares.toFixed(2)} ${currentLang === 'zh' ? '股' : 'shares'}</div>` : `<div class="text-[11px] font-semibold text-slate-400">${currentLang === 'zh' ? '點擊買賣' : 'Tap to trade'}</div>`}
-              </div>
-              <div>${buildSparklineSVG(m.history, isUp)}</div>
-            </div>
-          </button>
+          </div>
         `;
       }).join('');
     }
 
-    function renderHoldingsList(me) {
-      const container = document.getElementById('holdings-list');
-      const holdings = me?.holdings || {};
-      const entries = Object.entries(holdings).filter(([, qty]) => qty > 0.0001);
+    function renderPortfolioList(me) {
+      const container = document.getElementById('portfolio-container');
+      const entries = Object.entries(me.holdings || {}).filter(([, sh]) => sh > 0.0001);
 
       if (entries.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80">
-            <div class="text-5xl mb-3">🛍️</div>
-            <p class="font-extrabold text-slate-700 mb-1">${currentLang === 'zh' ? '你還沒有買入任何股票！' : 'You don’t own any stocks yet!'}</p>
-            <p class="text-xs text-slate-500 mb-4">${currentLang === 'zh' ? '去「股票市場」挑選你喜歡的品牌吧。' : 'Head to the Market tab to buy your favorite brands.'}</p>
-            <button onclick="switchGameTab('market')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm">
-              ${currentLang === 'zh' ? '前往市場' : 'Explore Market'}
-            </button>
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 space-y-2">
+            <div class="text-5xl">🌱</div>
+            <h4 class="font-black text-base text-slate-800">${currentLang === 'zh' ? '你還沒有買入任何股票' : 'Your portfolio is empty!'}</h4>
+            <p class="text-xs font-bold text-slate-500">${currentLang === 'zh' ? '前往「港股市場」挑選你喜歡的品牌吧！' : 'Tap HK Market to buy shares in brands you know.'}</p>
           </div>
         `;
         return;
       }
 
       container.innerHTML = entries.map(([ticker, shares]) => {
-        const stock = BASE_STOCKS.find(x => x.ticker === ticker);
-        const price = sessionData.market?.[ticker]?.price || 0;
-        const value = shares * price;
+        const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
+        const price = sessionData.market?.[ticker]?.price || s.basePrice;
+        const val = shares * price;
+        const displayName = currentLang === 'zh' ? s.nameZh : s.nameEn;
+
         return `
-          <div onclick="openStockModal('${ticker}')" class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+          <div onclick="openStockModal('${ticker}')"
+            class="card-press cursor-pointer bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-2xl">${stock?.icon || '📈'}</div>
+              <div class="text-3xl w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">${s.icon}</div>
               <div>
-                <div class="font-black text-slate-900">${stock?.name[currentLang] || ticker}</div>
-                <div class="text-xs font-bold text-slate-500">${shares.toFixed(3)} ${currentLang === 'zh' ? '股' : 'shares'} @ ${formatHKD(price)}</div>
+                <div class="font-black text-base text-slate-900">${displayName}</div>
+                <div class="text-xs font-bold text-slate-500">${shares.toFixed(3)} shares @ HK$${price.toFixed(2)}</div>
               </div>
             </div>
             <div class="text-right">
-              <div class="font-black text-base text-slate-900">${formatHKD(value)}</div>
-              <div class="text-xs font-extrabold text-indigo-600">${currentLang === 'zh' ? '買賣 ›' : 'Trade ›'}</div>
+              <div class="font-black text-base text-indigo-700">${formatHKD(val)}</div>
+              <div class="text-[11px] font-black text-slate-400">${currentLang === 'zh' ? '點擊買賣' : 'Tap to Trade'}</div>
             </div>
           </div>
         `;
@@ -1397,47 +1334,37 @@
     }
 
     function renderLeaderboard() {
-      const list = Object.values(playersMap || {}).map((p) => {
-        const netWorth = computePlayerNetWorth(p);
-        const startCash = Number(sessionData.startingCash || 5000);
-        const pct = startCash > 0 ? ((netWorth - startCash) / startCash) * 100 : 0;
-        return { ...p, netWorth, pct };
-      }).sort((a, b) => b.netWorth - a.netWorth);
-
-      document.getElementById('player-count-badge').textContent = `${list.length} ${currentLang === 'zh' ? '位玩家' : (list.length === 1 ? 'Player' : 'Players')}`;
+      const container = document.getElementById('leaderboard-container');
+      const allPlayers = Object.values(sessionData.players || {}).map(p => ({
+        ...p,
+        metrics: computePlayerMetrics(p)
+      })).sort((a, b) => b.metrics.netWorth - a.metrics.netWorth);
 
       const medals = ["🥇", "🥈", "🥉"];
-      document.getElementById('leaderboard-list').innerHTML = list.map((p, idx) => {
-        const isMe = p.id === activePlayerId;
-        const ownedIcons = Object.entries(p.holdings || {})
-          .filter(([, q]) => q > 0.001)
-          .map(([t]) => BASE_STOCKS.find(s => s.ticker === t)?.icon || '')
-          .join(' ');
+
+      container.innerHTML = allPlayers.map((p, idx) => {
+        const isMe = p.id === currentPlayerId;
+        const sign = p.metrics.pnl >= 0 ? "+" : "";
+        const heldCount = Object.values(p.holdings || {}).filter(sh => sh > 0.0001).length;
 
         return `
-          <div class="bg-white rounded-3xl p-4 border-2 ${isMe ? 'border-indigo-500 shadow-md' : 'border-slate-200/80'} flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center font-black text-lg">
-                ${medals[idx] || `#${idx + 1}`}
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-3xl">
-                ${p.avatar || '🦄'}
-              </div>
-              <div>
-                <div class="font-black text-slate-900 flex items-center gap-1.5">
-                  <span>${p.name}</span>
-                  ${isMe ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-extrabold">${currentLang === 'zh' ? '我' : 'YOU'}</span>` : ''}
+          <div class="bg-white rounded-3xl p-4 border-2 ${isMe ? 'border-indigo-500 shadow-md' : 'border-slate-100 shadow-xs'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 text-center font-black text-xl shrink-0">${medals[idx] || `#${idx + 1}`}</div>
+              <div class="text-3xl w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0">${p.avatar || '🐼'}</div>
+              <div class="min-w-0">
+                <div class="font-black text-base text-slate-900 truncate">
+                  ${p.name} ${isMe ? '<span class="text-xs text-indigo-600">(You)</span>' : ''}
                 </div>
-                <div class="text-xs text-slate-500 font-semibold mt-0.5">
-                  ${ownedIcons || (currentLang === 'zh' ? '全現金持有' : '100% Cash')}
+                <div class="text-xs font-bold text-slate-500">
+                  ${currentLang === 'zh' ? `持有 ${heldCount} 間公司` : `Owns ${heldCount} ${heldCount === 1 ? 'company' : 'companies'}`}
                 </div>
               </div>
             </div>
-
-            <div class="text-right">
-              <div class="font-black text-base sm:text-lg text-slate-900">${formatHKD(p.netWorth)}</div>
-              <div class="text-xs font-extrabold ${p.pct >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                ${p.pct >= 0 ? '+' : ''}${p.pct.toFixed(1)}%
+            <div class="text-right shrink-0">
+              <div class="font-black text-base text-slate-900">${formatHKD(p.metrics.netWorth)}</div>
+              <div class="text-xs font-black ${p.metrics.pnl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                ${sign}${p.metrics.pnlPct.toFixed(1)}%
               </div>
             </div>
           </div>
@@ -1445,173 +1372,349 @@
       }).join('');
     }
 
-    window.switchGameTab = function(tab) {
-      ['market', 'portfolio', 'leaderboard'].forEach((t) => {
-        document.getElementById(`subview-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`nav-${t}`).className = t === tab
-          ? "py-3 rounded-xl font-extrabold text-sm sm:text-base bg-white text-indigo-600 shadow-sm transition"
-          : "py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-600 hover:text-slate-900 transition";
-      });
-    };
+    // ---------------------------------------------------------
+    // 8. STOCK MODAL, SVG SPARKLINE & BUY/SELL EXECUTION
+    // ---------------------------------------------------------
+    window.openStockModal = async function(ticker) {
+      activeStockTicker = ticker;
+      const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
+      const mkt = sessionData.market?.[ticker] || { price: s.basePrice, prevPrice: s.basePrice, history: [s.basePrice] };
+      const me = sessionData.players?.[currentPlayerId];
 
-    // -----------------------------------------------------------------------
-    // 9. STOCK MODAL, SVG TREND CHART, BUY/SELL & "EXPLAIN LIKE I'M 10"
-    // -----------------------------------------------------------------------
-    window.openStockModal = function(ticker) {
-      activeModalTicker = ticker;
-      const stock = BASE_STOCKS.find(s => s.ticker === ticker);
-      const m = sessionData.market[ticker];
-      const me = playersMap[activePlayerId];
-      if (!stock || !m || !me) return;
+      document.getElementById('modal-stock-icon').textContent = s.icon;
+      document.getElementById('modal-stock-name').textContent = currentLang === 'zh' ? s.nameZh : s.nameEn;
+      document.getElementById('modal-stock-ticker').textContent = s.ticker;
+      document.getElementById('modal-stock-desc').textContent = currentLang === 'zh' ? s.descZh : s.descEn;
+      document.getElementById('modal-stock-price').textContent = `HK$${mkt.price.toFixed(2)}`;
 
-      const pct = m.prevPrice > 0 ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
-      const isUp = pct >= 0;
+      const diffPct = mkt.prevPrice > 0 ? ((mkt.price - mkt.prevPrice) / mkt.prevPrice) * 100 : 0;
+      const isUp = diffPct >= 0;
+      const changeEl = document.getElementById('modal-stock-change');
+      changeEl.textContent = `${isUp ? '+' : ''}${diffPct.toFixed(2)}%`;
+      changeEl.className = `ml-2 text-xs font-black px-2 py-0.5 rounded-full ${isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
 
-      document.getElementById('modal-stock-icon').textContent = stock.icon;
-      document.getElementById('modal-stock-name').textContent = stock.name[currentLang];
-      document.getElementById('modal-stock-ticker').textContent = stock.ticker;
-      document.getElementById('modal-stock-desc').textContent = stock.desc[currentLang];
-      document.getElementById('modal-stock-price').textContent = formatHKD(m.price);
+      const ownedSh = me?.holdings?.[ticker] || 0;
+      document.getElementById('modal-owned-summary').textContent = `${ownedSh.toFixed(3)} shares (${formatHKD(ownedSh * mkt.price)})`;
+      document.getElementById('modal-cash-hint').textContent = `Cash: ${formatHKD(me?.cash || 0)}`;
+      document.getElementById('eli10-summary-box').classList.add('hidden');
 
-      const chEl = document.getElementById('modal-stock-change');
-      chEl.textContent = `${isUp ? '▲ +' : '▼ '}${pct.toFixed(2)}%`;
-      chEl.className = `px-3 py-1 rounded-xl font-extrabold text-sm ${isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
-
-      // Render detailed 10-day SVG Area Chart
-      const hist = m.history || [m.price];
-      const min = Math.min(...hist);
-      const max = Math.max(...hist);
-      const range = max - min || 1;
-      const W = 400, H = 100;
-      const coords = hist.map((val, i) => {
-        const x = (i / Math.max(1, hist.length - 1)) * W;
-        const y = H - ((val - min) / range) * (H - 20) - 10;
-        return [x, y];
-      });
-      const polyPts = coords.map(c => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
-      const areaPts = `0,${H} ${polyPts} ${W},${H}`;
-      const strokeColor = isUp ? '#10b981' : '#f43f5e';
-      const fillColor = isUp ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.16)';
-
-      document.getElementById('modal-chart-container').innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
-          <polygon points="${areaPts}" fill="${fillColor}" />
-          <polyline fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />
-          ${coords.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#fff" stroke="${strokeColor}" stroke-width="2.5" />`).join('')}
-        </svg>
-      `;
-
-      // Headline & reset ELI10 box
-      const hObj = stock.headlines[m.headlineIdx % stock.headlines.length];
-      document.getElementById('modal-headline-text').textContent = hObj[currentLang];
-      const eliBox = document.getElementById('modal-eli10-box');
-      eliBox.classList.add('hidden');
-      eliBox.textContent = '';
-
-      // Owned shares & cash
-      const owned = me.holdings?.[ticker] || 0;
-      document.getElementById('modal-owned-shares').textContent = `${owned.toFixed(3)} ${currentLang === 'zh' ? '股' : 'shares'} (${formatHKD(owned * m.price)})`;
-      document.getElementById('modal-cash-left').textContent = formatHKD(me.cash);
+      renderSvgChart(mkt.history || [s.basePrice], isUp);
 
       document.getElementById('stock-modal').classList.remove('hidden');
       document.getElementById('stock-modal').classList.add('flex');
+
+      // Fetch 3–5 Real HK Headlines with auto-translation
+      await loadAndRenderStockNews(s);
     };
 
     window.closeStockModal = function() {
       document.getElementById('stock-modal').classList.add('hidden');
       document.getElementById('stock-modal').classList.remove('flex');
-      activeModalTicker = null;
+      activeStockTicker = null;
     };
 
-    window.triggerExplainLike10 = function() {
-      if (!activeModalTicker) return;
-      const stock = BASE_STOCKS.find(s => s.ticker === activeModalTicker);
-      const m = sessionData.market[activeModalTicker];
-      const hObj = stock.headlines[m.headlineIdx % stock.headlines.length];
+    function renderSvgChart(points, isUp) {
+      const box = document.getElementById('modal-chart-box');
+      if (!points || points.length < 2) {
+        box.innerHTML = '';
+        return;
+      }
+      const min = Math.min(...points) * 0.995;
+      const max = Math.max(...points) * 1.005;
+      const span = max - min || 1;
+      const w = 360;
+      const h = 88;
+      const coords = points.map((val, i) => {
+        const x = (i / (points.length - 1)) * w;
+        const y = h - ((val - min) / span) * (h - 14) - 7;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
 
-      const eliBox = document.getElementById('modal-eli10-box');
-      eliBox.classList.remove('hidden');
-      eliBox.innerHTML = `<span class="font-black text-amber-700">💡 ${currentLang === 'zh' ? '白話小解釋：' : 'Kid-Friendly Meaning:'}</span> ${hObj.eli10[currentLang]}`;
-    };
+      const stroke = isUp ? "#059669" : "#e11d48";
+      box.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          <polyline fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+        </svg>
+      `;
+    }
 
     window.setTradeAmount = function(val) {
+      const me = sessionData.players?.[currentPlayerId];
       const input = document.getElementById('trade-hkd-input');
-      const me = playersMap[activePlayerId];
-      if (!me || !activeModalTicker) return;
-
       if (val === 'MAX') {
-        const price = sessionData.market[activeModalTicker].price;
-        const ownedVal = (me.holdings?.[activeModalTicker] || 0) * price;
-        const maxVal = Math.max(me.cash, ownedVal);
-        input.value = Math.floor(maxVal * 100) / 100;
+        input.value = Math.floor(me?.cash || 0);
       } else {
         input.value = val;
       }
     };
 
     window.executeTrade = async function(side) {
-      if (sessionData.status === 'ENDED') {
-        showToast(currentLang === 'zh' ? "本回合已結束！" : "This round has ended!", "error");
+      if (sessionData.roundEnded) {
+        showToast(currentLang === 'zh' ? "本回合已結束，無法交易" : "This round has ended! Wait for Parent to start a new round.", "error");
         return;
       }
-      const me = playersMap[activePlayerId];
-      if (!me || !activeModalTicker) return;
+      const ticker = activeStockTicker;
+      const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
+      const price = sessionData.market?.[ticker]?.price || s.basePrice;
+      const me = sessionData.players?.[currentPlayerId];
+      const amountHKD = Number(document.getElementById('trade-hkd-input').value);
 
-      const amountHKD = parseFloat(document.getElementById('trade-hkd-input').value);
-      if (isNaN(amountHKD) || amountHKD <= 0) {
-        showToast(currentLang === 'zh' ? "請輸入有效金額" : "Enter a valid HKD amount", "error");
+      if (!amountHKD || amountHKD <= 0) {
+        showToast("Enter a valid HK$ amount", "error");
         return;
       }
 
-      const price = sessionData.market[activeModalTicker].price;
-      const currentShares = Number(me.holdings?.[activeModalTicker] || 0);
+      me.holdings = me.holdings || {};
+      const currentShares = me.holdings[ticker] || 0;
 
       if (side === 'BUY') {
-        if (amountHKD > me.cash + 0.001) {
+        if (amountHKD > me.cash + 0.01) {
           showToast(currentLang === 'zh' ? "現金不足！" : "Not enough cash available!", "error");
           return;
         }
-        const sharesBought = amountHKD / price;
+        const boughtShares = amountHKD / price;
         me.cash = Math.max(0, Number((me.cash - amountHKD).toFixed(2)));
-        me.holdings = me.holdings || {};
-        me.holdings[activeModalTicker] = Number((currentShares + sharesBought).toFixed(6));
-
-        await writePlayerData(activeSessionCode, activePlayerId, me);
-        showToast(currentLang === 'zh' ? `成功買入 ${formatHKD(amountHKD)}！` : `Bought ${formatHKD(amountHKD)} of ${activeModalTicker}! 🎉`, "success");
-        openStockModal(activeModalTicker);
+        me.holdings[ticker] = Number((currentShares + boughtShares).toFixed(6));
+        showToast(`Bought ${boughtShares.toFixed(2)} shares of ${s.nameEn}!`, "success");
       } else {
-        const maxSellHKD = currentShares * price;
-        if (maxSellHKD <= 0.01) {
-          showToast(currentLang === 'zh' ? "你沒有持有這隻股票" : "You don't own any shares to sell!", "error");
+        const ownedValue = currentShares * price;
+        if (ownedValue <= 0.01) {
+          showToast(currentLang === 'zh' ? "你沒有持有此股票" : "You don't own any shares to sell!", "error");
           return;
         }
-        const actualSellHKD = Math.min(amountHKD, maxSellHKD);
-        const sharesSold = actualSellHKD / price;
+        const actualSellHKD = Math.min(amountHKD, ownedValue);
+        const soldShares = actualSellHKD / price;
         me.cash = Number((me.cash + actualSellHKD).toFixed(2));
-        const remaining = Math.max(0, currentShares - sharesSold);
-        me.holdings[activeModalTicker] = remaining < 0.0001 ? 0 : Number(remaining.toFixed(6));
-
-        await writePlayerData(activeSessionCode, activePlayerId, me);
-        showToast(currentLang === 'zh' ? `成功賣出 ${formatHKD(actualSellHKD)}！` : `Sold ${formatHKD(actualSellHKD)} of ${activeModalTicker}! 💰`, "success");
-        openStockModal(activeModalTicker);
+        const remaining = currentShares - soldShares;
+        if (remaining < 0.0001) {
+          delete me.holdings[ticker];
+        } else {
+          me.holdings[ticker] = Number(remaining.toFixed(6));
+        }
+        showToast(`Sold ${formatHKD(actualSellHKD)} of ${s.nameEn}!`, "success");
       }
+
+      await saveSessionState(currentSessionCode, sessionData);
+      renderDashboard();
+      openStockModal(ticker);
     };
 
-    // -----------------------------------------------------------------------
-    // 10. PARENT ADMIN CONSOLE (PIN GATE, DAY ADVANCE, PLAYER BALANCES)
-    // -----------------------------------------------------------------------
+    // ---------------------------------------------------------
+    // 9. REAL HK NEWS FEED (3-5 HEADLINES) + AUTO-TRANSLATION
+    // ---------------------------------------------------------
+    async function translateToEnglishIfChinese(text) {
+      // Detect CJK characters
+      if (!/[\u4e00-\u9fa5]/.test(text)) return text;
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-TW|en`);
+        const json = await res.json();
+        const translated = json?.responseData?.translatedText;
+        if (translated && !translated.includes("MYMEMORY WARNING")) {
+          return translated;
+        }
+      } catch (e) {}
+      return text;
+    }
+
+    async function fetchRealHeadlinesForStock(stockObj) {
+      const cacheKey = `${stockObj.ticker}_${currentLang}`;
+      if (newsCache[cacheKey]) return newsCache[cacheKey];
+
+      // Query Google News RSS (Hong Kong edition) for real headlines
+      const rssQuery = currentLang === 'zh' ? stockObj.queryZh : stockObj.queryEn;
+      const hlParam = currentLang === 'zh' ? "hl=zh-HK&gl=HK&ceid=HK:zh-Hant" : "hl=en-HK&gl=HK&ceid=HK:en";
+      const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(rssQuery)}&${hlParam}`;
+      const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRssUrl)}`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        const resp = await fetch(proxyUrl, { signal: controller.signal });
+        clearTimeout(timer);
+        const data = await resp.json();
+
+        if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+          const slice = data.items.slice(0, 5);
+          const processed = [];
+          for (const item of slice) {
+            // Strip trailing "- Source Name" from Google News titles
+            const parts = item.title.split(" - ");
+            const source = parts.length > 1 ? parts.pop() : (item.author || "HK Finance");
+            let cleanTitle = parts.join(" - ").trim();
+            if (currentLang === 'en') {
+              cleanTitle = await translateToEnglishIfChinese(cleanTitle);
+            }
+            const pubDate = item.pubDate ? new Date(item.pubDate).toLocaleDateString('en-HK', { month: 'short', day: 'numeric' }) : 'Recent';
+            processed.push({
+              title: cleanTitle,
+              source,
+              date: pubDate,
+              link: item.link
+            });
+          }
+          if (processed.length >= 3) {
+            newsCache[cacheKey] = processed;
+            return processed;
+          }
+        }
+      } catch (err) {
+        console.warn("Live RSS proxy fallback to curated real HK headlines:", err);
+      }
+
+      // Curated real-world HK financial headlines fallback (3 items)
+      newsCache[cacheKey] = stockObj.fallbackNews;
+      return stockObj.fallbackNews;
+    }
+
+    async function loadAndRenderStockNews(stockObj) {
+      const listEl = document.getElementById('modal-headlines-list');
+      listEl.innerHTML = `<div class="text-xs font-bold text-slate-400 py-3 text-center animate-pulse">
+        ${currentLang === 'zh' ? '正在載入最新香港財經新聞...' : 'Fetching 3–5 real Hong Kong market headlines...'}
+      </div>`;
+
+      const articles = await fetchRealHeadlinesForStock(stockObj);
+      listEl.innerHTML = articles.map((art, i) => `
+        <div class="bg-white rounded-xl p-3 border border-amber-200/60 shadow-2xs space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <span>#${i + 1} · ${art.source}</span>
+            <span>${art.date}</span>
+          </div>
+          <p class="text-xs sm:text-sm font-extrabold text-slate-800 leading-snug">${art.title}</p>
+        </div>
+      `).join('');
+    }
+
+    // Keyless "Explain Like I'm 10" Synthesizer across ALL 3–5 Headlines
+    window.explainAllHeadlinesLikeIm10 = async function() {
+      const s = STOCKS_CATALOG.find(item => item.ticker === activeStockTicker);
+      if (!s) return;
+      const articles = await fetchRealHeadlinesForStock(s);
+      const combinedText = articles.map(a => a.title.toLowerCase()).join(" ");
+
+      const positiveWords = ["surge", "rise", "climb", "rebound", "growth", "profit", "strong", "boost", "expand", "top", "gain", "popular", "sell out", "升", "增長", "盈利", "受歡迎", "擴張"];
+      const negativeWords = ["drop", "fall", "challenge", "competition", "cost", "risk", "slow", "loss", "跌", "競爭", "挑戰", "成本"];
+
+      let posScore = 0;
+      let negScore = 0;
+      positiveWords.forEach(w => { if (combinedText.includes(w)) posScore++; });
+      negativeWords.forEach(w => { if (combinedText.includes(w)) negScore++; });
+
+      const companyName = currentLang === 'zh' ? s.nameZh : s.nameEn;
+      const summaryBox = document.getElementById('eli10-summary-box');
+      const moodPill = document.getElementById('eli10-mood-pill');
+      const summaryText = document.getElementById('eli10-summary-text');
+
+      if (currentLang === 'zh') {
+        if (posScore > negScore) {
+          moodPill.textContent = "好消息居多 📈";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800";
+          summaryText.textContent = `綜合這 ${articles.length} 則新聞，「${companyName}」最近生意表現不錯！越來越多人喜歡他們的產品或服務，這通常會讓投資者更有信心，股價也有機會慢慢往上走。`;
+        } else if (negScore > posScore) {
+          moodPill.textContent = "遇到小挑戰 📉";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800";
+          summaryText.textContent = `這 ${articles.length} 則新聞提到「${companyName}」正面對同行競爭或成本上升的考驗。當公司賺錢變得比較困難時，股價短期內可能會比較波動。`;
+        } else {
+          moodPill.textContent = "表現平穩 ⚖️";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800";
+          summaryText.textContent = `從這 ${articles.length} 則新聞來看，「${companyName}」目前業務發展穩定，既有新計劃也有日常挑戰，屬於穩健觀察中的階段。`;
+        }
+      } else {
+        if (posScore > negScore) {
+          moodPill.textContent = "Good News Vibes 📈";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800";
+          summaryText.textContent = `Putting all ${articles.length} headlines together, ${companyName} is having a strong stretch! More customers are buying their products and the business is growing—which usually makes investors excited to own the stock.`;
+        } else if (negScore > posScore) {
+          moodPill.textContent = "Bumpy Road Ahead 📉";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800";
+          summaryText.textContent = `Across these ${articles.length} headlines, ${companyName} is facing tougher competition and higher costs. When it's harder for a company to make extra profit, its stock price can bounce up and down.`;
+        } else {
+          moodPill.textContent = "Steady & Balanced ⚖️";
+          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800";
+          summaryText.textContent = `Looking at all ${articles.length} headlines, ${companyName} is cruising along steadily. They are launching new ideas while handling everyday business costs, so investors are watching closely to see what happens next.`;
+        }
+      }
+
+      summaryBox.classList.remove('hidden');
+    };
+
+    // ---------------------------------------------------------
+    // 10. SUNDAY 5:00 PM EST WEEKLY MARKET ROUND-UP
+    // ---------------------------------------------------------
+    function getLatestSunday5PmEstLabel() {
+      const now = new Date();
+      // Compute most recent Sunday 17:00 EST (UTC-5 -> 22:00 UTC)
+      const utcDay = now.getUTCDay();
+      const sundayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - utcDay, 22, 0, 0));
+      if (now < sundayUtc) {
+        sundayUtc.setUTCDate(sundayUtc.getUTCDate() - 7);
+      }
+      return sundayUtc.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + " · 5:00 PM EST (Mon 6:00 AM HKT)";
+    }
+
+    window.openSundayRoundupModal = async function() {
+      document.getElementById('sunday-edition-stamp').textContent = `Weekly Edition: ${getLatestSunday5PmEstLabel()}`;
+      const body = document.getElementById('sunday-roundup-body');
+
+      // Rank top gainer & biggest dip in current session
+      const ranked = STOCKS_CATALOG.map(s => {
+        const m = sessionData?.market?.[s.ticker] || { price: s.basePrice, prevPrice: s.basePrice };
+        const pct = m.prevPrice > 0 ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
+        return { ...s, price: m.price, pct };
+      }).sort((a, b) => b.pct - a.pct);
+
+      const topWinner = ranked[0];
+      const topMover2 = ranked[1];
+      const biggestDip = ranked[ranked.length - 1];
+
+      const winnerArticles = await fetchRealHeadlinesForStock(topWinner);
+      const dipArticles = await fetchRealHeadlinesForStock(biggestDip);
+
+      body.innerHTML = `
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+          <div class="text-xs font-black uppercase text-emerald-700">🚀 Star Performer: ${topWinner.icon} ${currentLang === 'zh' ? topWinner.nameZh : topWinner.nameEn} (${topWinner.pct >= 0 ? '+' : ''}${topWinner.pct.toFixed(1)}%)</div>
+          <p class="text-xs font-bold text-slate-700 leading-relaxed">
+            <strong>Top Headline:</strong> "${winnerArticles[0]?.title}"
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-4 space-y-1.5">
+          <div class="text-xs font-black uppercase text-indigo-700">⭐ Runner-Up Mover: ${topMover2.icon} ${currentLang === 'zh' ? topMover2.nameZh : topMover2.nameEn} (${topMover2.pct >= 0 ? '+' : ''}${topMover2.pct.toFixed(1)}%)</div>
+          <p class="text-xs font-bold text-slate-700 leading-relaxed">
+            Trading at <strong>HK$${topMover2.price.toFixed(2)}</strong> as families watch consumer demand across Hong Kong.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-1.5">
+          <div class="text-xs font-black uppercase text-amber-800">🔍 One to Watch: ${biggestDip.icon} ${currentLang === 'zh' ? biggestDip.nameZh : biggestDip.nameEn} (${biggestDip.pct >= 0 ? '+' : ''}${biggestDip.pct.toFixed(1)}%)</div>
+          <p class="text-xs font-bold text-slate-700 leading-relaxed">
+            <strong>Top Headline:</strong> "${dipArticles[0]?.title}"
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-100 p-3.5 text-xs font-bold text-slate-600 leading-relaxed">
+          💡 <strong>Sunday Family Discussion Tip:</strong> Ask each player which of their companies had the most exciting news this week—and whether they want to hold patiently or rebalance before Monday's market open!
+        </div>
+      `;
+
+      document.getElementById('sunday-modal').classList.remove('hidden');
+      document.getElementById('sunday-modal').classList.add('flex');
+    };
+
+    window.closeSundayRoundupModal = function() {
+      document.getElementById('sunday-modal').classList.add('hidden');
+      document.getElementById('sunday-modal').classList.remove('flex');
+    };
+
+    // ---------------------------------------------------------
+    // 11. PARENT ADMIN CONSOLE (PIN GATE & PLAYER CONTROLS)
+    // ---------------------------------------------------------
     window.openAdminGate = function() {
+      adminUnlocked = false;
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('admin-pin-view').classList.remove('hidden');
+      document.getElementById('admin-controls-view').classList.add('hidden');
       document.getElementById('admin-modal').classList.remove('hidden');
       document.getElementById('admin-modal').classList.add('flex');
-      document.getElementById('admin-pin-verify').value = '';
-      document.getElementById('pin-error-msg').classList.add('hidden');
-
-      if (isAdminUnlocked) {
-        showUnlockedAdmin();
-      } else {
-        document.getElementById('admin-pin-screen').classList.remove('hidden');
-        document.getElementById('admin-controls-screen').classList.add('hidden');
-      }
     };
 
     window.closeAdminModal = function() {
@@ -1620,245 +1723,185 @@
     };
 
     window.verifyAdminPin = async function() {
-      const errEl = document.getElementById('pin-error-msg');
-      if (Date.now() < pinLockUntil) {
-        const secs = Math.ceil((pinLockUntil - Date.now()) / 1000);
-        errEl.textContent = currentLang === 'zh' ? `嘗試次數過多，請等待 ${secs} 秒` : `Too many attempts. Wait ${secs}s`;
-        errEl.classList.remove('hidden');
+      const now = Date.now();
+      const lockMsg = document.getElementById('admin-lockout-msg');
+      if (now < pinLockoutUntil) {
+        const secs = Math.ceil((pinLockoutUntil - now) / 1000);
+        lockMsg.textContent = `Too many wrong tries! Locked for ${secs}s.`;
+        lockMsg.classList.remove('hidden');
         return;
       }
 
-      const entered = document.getElementById('admin-pin-verify').value.trim();
-      const hashed = await hashPin(entered, sessionData.pinSalt);
+      const entered = document.getElementById('admin-pin-input').value.trim();
+      const computedHash = await hashPin(entered, sessionData.pinSalt);
 
-      if (hashed === sessionData.pinHash) {
-        isAdminUnlocked = true;
-        pinAttempts = 0;
-        showUnlockedAdmin();
+      if (computedHash === sessionData.pinHash) {
+        failedPinAttempts = 0;
+        lockMsg.classList.add('hidden');
+        adminUnlocked = true;
+        document.getElementById('admin-pin-view').classList.add('hidden');
+        document.getElementById('admin-controls-view').classList.remove('hidden');
+        document.getElementById('admin-round-status').textContent = `Day ${sessionData.currentDay} of ${sessionData.totalDays}`;
+        document.getElementById('admin-total-days-input').value = sessionData.totalDays;
+        renderAdminPlayersList();
       } else {
-        pinAttempts++;
-        if (pinAttempts >= 3) {
-          pinLockUntil = Date.now() + 60000;
-          errEl.textContent = currentLang === 'zh' ? "密碼錯誤3次，已鎖定60秒" : "3 wrong attempts. Locked for 60 seconds.";
+        failedPinAttempts++;
+        if (failedPinAttempts >= 3) {
+          pinLockoutUntil = Date.now() + 60000;
+          lockMsg.textContent = "3 incorrect attempts! Locked for 60 seconds.";
         } else {
-          errEl.textContent = currentLang === 'zh' ? `密碼不正確 (${pinAttempts}/3)` : `Incorrect PIN (${pinAttempts}/3)`;
+          lockMsg.textContent = `Incorrect PIN (${3 - failedPinAttempts} tries left).`;
         }
-        errEl.classList.remove('hidden');
+        lockMsg.classList.remove('hidden');
       }
     };
 
-    function showUnlockedAdmin() {
-      document.getElementById('admin-pin-screen').classList.add('hidden');
-      document.getElementById('admin-controls-screen').classList.remove('hidden');
-      document.getElementById('admin-total-days-input').value = sessionData.totalDays || 30;
-      renderAdminPlayersList();
-    }
-
     function renderAdminPlayersList() {
-      const container = document.getElementById('admin-players-list');
-      const players = Object.values(playersMap || {});
+      const list = document.getElementById('admin-players-list');
+      const players = Object.values(sessionData.players || {});
       if (players.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-400">No players joined yet.</p>`;
+        list.innerHTML = `<div class="text-xs font-bold text-slate-400">No players have joined yet.</div>`;
         return;
       }
 
-      container.innerHTML = players.map((p) => {
-        const nw = computePlayerNetWorth(p);
+      list.innerHTML = players.map(p => {
+        const m = computePlayerMetrics(p);
         return `
-          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
             <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <span class="text-3xl">${p.avatar || '🦄'}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${p.avatar || '🐼'}</span>
                 <div>
-                  <div class="font-black text-slate-900">${p.name}</div>
-                  <div class="text-xs font-bold text-slate-500">
-                    Cash: ${formatHKD(p.cash)} • Net Worth: ${formatHKD(nw)}
-                  </div>
+                  <div class="font-black text-sm text-slate-900">${p.name}</div>
+                  <div class="text-[11px] font-bold text-slate-500">Cash: ${formatHKD(p.cash)} · Net Worth: ${formatHKD(m.netWorth)}</div>
                 </div>
               </div>
             </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="adminAdjustCash('${p.id}', 500, 'Allowance / Great job!')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">+HK$500</button>
-              <button onclick="adminAdjustCash('${p.id}', 1000, 'Super Investor Bonus!')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-extrabold text-xs">+HK$1,000</button>
-              <button onclick="adminAdjustCash('${p.id}', -500, 'Balance adjustment')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">-HK$500</button>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="adminAdjustCash('${p.id}', 500, 'Allowance Bonus!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+HK$500</button>
+              <button onclick="adminAdjustCash('${p.id}', 1000, 'Super Investor Reward!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+HK$1,000</button>
+              <button onclick="adminAdjustCash('${p.id}', -500, 'Parent Adjustment')" class="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-black text-xs">-HK$500</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    window.adminAdjustCash = async function(playerId, delta, note) {
-      const p = playersMap[playerId];
+    window.adminAdjustCash = async function(pid, delta, reason) {
+      const p = sessionData.players?.[pid];
       if (!p) return;
-      p.cash = Math.max(0, Number((Number(p.cash) + delta).toFixed(2)));
+      p.cash = Math.max(0, Number(((p.cash || 0) + delta).toFixed(2)));
       if (delta > 0) {
-        p.lastBonus = {
-          id: 'bonus_' + Date.now(),
-          amount: delta,
-          note
+        p.lastBonusNote = {
+          id: Date.now(),
+          title: `+HK$${delta} Bonus Cash!`,
+          message: `${reason} Your Parent added HK$${delta} to your cash balance.`
         };
       }
-      await writePlayerData(activeSessionCode, playerId, p);
-      showToast(`Updated ${p.name}'s cash (${delta >= 0 ? '+' : ''}${formatHKD(delta)})`, "success");
-    };
-
-    function checkIncomingBonusAlert() {
-      const me = playersMap[activePlayerId];
-      if (!me || !me.lastBonus) return;
-      const seenKey = `hkjm_seen_bonus_${activePlayerId}`;
-      if (localStorage.getItem(seenKey) === me.lastBonus.id) return;
-
-      localStorage.setItem(seenKey, me.lastBonus.id);
-      document.getElementById('bonus-amount').textContent = `+${formatHKD(me.lastBonus.amount)}`;
-      document.getElementById('bonus-note').textContent = me.lastBonus.note || "Keep up the awesome investing!";
-      document.getElementById('bonus-modal').classList.remove('hidden');
-      document.getElementById('bonus-modal').classList.add('flex');
-    }
-
-    window.closeBonusModal = function() {
-      document.getElementById('bonus-modal').classList.add('hidden');
-      document.getElementById('bonus-modal').classList.remove('flex');
-    };
-
-    window.adminUpdateTotalDays = async function() {
-      const days = Math.max(5, Math.min(365, parseInt(document.getElementById('admin-total-days-input').value) || 30));
-      sessionData.totalDays = days;
-      await writeSessionData(activeSessionCode, sessionData);
-      showToast(`Round length set to ${days} days`, "success");
+      await saveSessionState(currentSessionCode, sessionData);
+      renderDashboard();
+      showToast(`Updated ${p.name}'s cash (${delta >= 0 ? '+' : ''}HK$${delta})`, "success");
     };
 
     window.adminAdvanceDay = async function() {
-      if (sessionData.status === 'ENDED') {
-        showToast("Round already ended. Start a new round first!", "error");
+      if (sessionData.roundEnded) {
+        showToast("Round already ended! Start a new round first.", "error");
         return;
       }
-
-      const nextDay = (sessionData.currentDay || 1) + 1;
-      const newMarket = { ...sessionData.market };
-
-      BASE_STOCKS.forEach((s) => {
-        const m = newMarket[s.ticker];
-        // Realistic daily move (-4.5% to +5.2%)
-        const changePct = (Math.random() - 0.47) * 0.095;
-        const newPrice = Math.max(1.0, Number((m.price * (1 + changePct)).toFixed(2)));
-        const newHist = [...(m.history || []).slice(-9), newPrice];
-        newMarket[s.ticker] = {
-          price: newPrice,
-          prevPrice: m.price,
-          history: newHist,
-          headlineIdx: ((m.headlineIdx || 0) + 1) % s.headlines.length
-        };
+      // Simulate realistic daily price movement for all 10 stocks
+      STOCKS_CATALOG.forEach(s => {
+        const m = sessionData.market[s.ticker];
+        m.prevPrice = m.price;
+        const pctMove = (Math.random() - 0.48) * 0.055; // Slight upward long-term bias
+        m.price = Math.max(1.0, Number((m.price * (1 + pctMove)).toFixed(2)));
+        m.history = [...(m.history || []).slice(-9), m.price];
       });
 
-      sessionData.currentDay = nextDay;
-      sessionData.market = newMarket;
-
-      if (nextDay >= sessionData.totalDays) {
-        sessionData.status = 'ENDED';
-        await writeSessionData(activeSessionCode, sessionData);
-        showWinnerPodium();
+      if (sessionData.currentDay < sessionData.totalDays) {
+        sessionData.currentDay += 1;
+        await saveSessionState(currentSessionCode, sessionData);
+        document.getElementById('admin-round-status').textContent = `Day ${sessionData.currentDay} of ${sessionData.totalDays}`;
+        renderDashboard();
+        showToast(`Advanced to Day ${sessionData.currentDay}! Prices updated.`, "success");
       } else {
-        await writeSessionData(activeSessionCode, sessionData);
-        showToast(`Advanced to Day ${nextDay}! Prices & news updated 📈`, "success");
+        await adminEndRound();
       }
+    };
+
+    window.adminUpdateTotalDays = async function() {
+      const newDays = Math.max(5, Math.min(365, Number(document.getElementById('admin-total-days-input').value) || 30));
+      sessionData.totalDays = newDays;
+      await saveSessionState(currentSessionCode, sessionData);
+      document.getElementById('admin-round-status').textContent = `Day ${sessionData.currentDay} of ${sessionData.totalDays}`;
+      renderDashboard();
+      showToast(`Round length set to ${newDays} days`, "success");
     };
 
     window.adminEndRound = async function() {
-      sessionData.status = 'ENDED';
-      await writeSessionData(activeSessionCode, sessionData);
-      closeAdminModal();
-      showWinnerPodium();
+      const ranked = Object.values(sessionData.players || {}).map(p => ({
+        ...p,
+        netWorth: computePlayerMetrics(p).netWorth
+      })).sort((a, b) => b.netWorth - a.netWorth);
+
+      const champ = ranked[0];
+      sessionData.roundEnded = true;
+      sessionData.winnerText = champ
+        ? `${champ.avatar} ${champ.name} wins with ${formatHKD(champ.netWorth)}!`
+        : "Round Complete!";
+
+      await saveSessionState(currentSessionCode, sessionData);
+      renderDashboard();
+      showToast("Round ended & winner crowned!", "success");
     };
 
     window.adminStartNewRound = async function() {
-      const startCash = Number(sessionData.startingCash || 5000);
       sessionData.currentDay = 1;
-      sessionData.status = 'ACTIVE';
-      sessionData.market = createInitialMarketState();
-      await writeSessionData(activeSessionCode, sessionData);
-
-      for (const p of Object.values(playersMap)) {
-        p.cash = startCash;
+      sessionData.roundEnded = false;
+      sessionData.winnerText = "";
+      sessionData.market = buildInitialMarketState();
+      Object.values(sessionData.players || {}).forEach(p => {
+        p.cash = sessionData.startingCash || 5000;
         p.holdings = {};
-        await writePlayerData(activeSessionCode, p.id, p);
-      }
-
-      closeAdminModal();
-      showToast("New round started! All players reset to starting cash 🔄", "success");
+        p.lastBonusNote = null;
+      });
+      await saveSessionState(currentSessionCode, sessionData);
+      document.getElementById('admin-round-status').textContent = `Day 1 of ${sessionData.totalDays}`;
+      renderDashboard();
+      showToast("New round started! All players reset to starting cash.", "success");
     };
 
-    function showWinnerPodium() {
-      const sorted = Object.values(playersMap || {}).map((p) => ({
-        ...p,
-        netWorth: computePlayerNetWorth(p)
-      })).sort((a, b) => b.netWorth - a.netWorth);
-
-      const medals = ["🥇", "🥈", "🥉"];
-      document.getElementById('winner-podium-list').innerHTML = sorted.map((p, i) => `
-        <div class="flex items-center justify-between p-3 rounded-2xl ${i === 0 ? 'bg-amber-100 border-2 border-amber-400' : 'bg-slate-100'}">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">${medals[i] || `#${i + 1}`}</span>
-            <span class="text-2xl">${p.avatar}</span>
-            <span class="font-black text-slate-900">${p.name}</span>
-          </div>
-          <span class="font-black text-slate-900">${formatHKD(p.netWorth)}</span>
-        </div>
-      `).join('');
-
-      document.getElementById('winner-modal').classList.remove('hidden');
-      document.getElementById('winner-modal').classList.add('flex');
-    }
-
-    // -----------------------------------------------------------------------
-    // 11. LANGUAGE SWITCHER & STARTUP BOOTSTRAP
-    // -----------------------------------------------------------------------
+    // ---------------------------------------------------------
+    // 12. BILINGUAL LANGUAGE TOGGLE
+    // ---------------------------------------------------------
     window.toggleLanguage = function() {
       currentLang = currentLang === 'en' ? 'zh' : 'en';
-      localStorage.setItem('hkjm_lang', currentLang);
-      applyLanguage();
-      if (sessionData) renderGameUI();
-    };
+      document.getElementById('lobby-lang-btn').textContent = currentLang === 'en' ? '🌐 繁體中文' : '🌐 English';
+      document.getElementById('app-lang-btn').textContent = currentLang === 'en' ? '繁中' : 'EN';
 
-    function applyLanguage() {
-      document.getElementById('lang-btn').textContent = currentLang === 'en' ? '繁體中文' : 'English';
-      document.querySelectorAll('[data-i18n]').forEach((el) => {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         if (I18N[currentLang][key]) {
           el.textContent = I18N[currentLang][key];
         }
       });
-    }
 
+      updateSyncStatus(isCloudConnected);
+      checkRecentSession();
+      if (sessionData) renderDashboard();
+    };
+
+    // ---------------------------------------------------------
+    // 13. BOOTSTRAP ON PAGE LOAD
+    // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', async () => {
-      applyLanguage();
-      renderAvatarPicker();
-      await initFirebase();
-
-      // Check URL ?session=CODE invite link
+      renderAvatarGrid();
       const params = new URLSearchParams(window.location.search);
-      const urlSession = params.get('session');
-      if (urlSession) {
-        document.getElementById('join-code-input').value = urlSession.toUpperCase();
-        setLobbyTab('join');
+      const inviteCode = params.get('session');
+      if (inviteCode) {
+        document.getElementById('join-code-input').value = inviteCode.toUpperCase();
       }
-
-      // Auto-resume saved player if matching session
-      try {
-        const savedRaw = localStorage.getItem(SAVED_PLAYER_KEY);
-        if (savedRaw) {
-          const saved = JSON.parse(savedRaw);
-          if (saved.code && saved.playerId && (!urlSession || urlSession.toUpperCase() === saved.code)) {
-            const s = await fetchSessionOnce(saved.code);
-            if (s) {
-              sessionData = s;
-              activeSessionCode = saved.code;
-              activePlayerId = saved.playerId;
-              enterGameView();
-            }
-          }
-        }
-      } catch {}
+      checkRecentSession();
+      await initFirebase();
     });
   </script>
 </body>

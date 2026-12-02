@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>HK Junior Market</title>
     
     <!-- PWA Setup -->
@@ -10,25 +10,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hong_Kong_Stock_Exchange_logo.svg/512px-Hong_Kong_Stock_Exchange_logo.svg.png">
     
-    <!-- Tailwind CSS for styling -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; overscroll-behavior-y: none; }
         .gradient-banner { background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); }
-        .avatar { font-size: 3rem; }
         .hide { display: none !important; }
-        .modal-bg { background-color: rgba(0, 0, 0, 0.5); }
+        .modal-bg { background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
     </style>
 </head>
 <body class="text-gray-800 pb-20">
 
-<!-- ========================================== -->
-<!-- 1. YOUR FIREBASE CONFIGURATION GOES HERE   -->
-<!-- ========================================== -->
+<!-- YOUR FIREBASE CONFIGURATION (Pre-filled) -->
 <script>
     const MY_FIREBASE_CONFIG = {
         apiKey: "AIzaSyCgSr5AHyv0Ofuvjeg8G-du1IWua8-yMag",
@@ -42,43 +39,43 @@
     };
 </script>
 
-<!-- UI Overlays -->
-<div id="loading" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center hide">
-    <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mb-4"></div>
-    <p class="text-lg font-bold" id="loading-text">Loading Market...</p>
-</div>
-
 <!-- Login / Join Screen -->
 <div id="screen-login" class="min-h-screen flex flex-col items-center justify-center p-6 bg-white hide">
     <div class="text-6xl mb-4">📈</div>
     <h1 class="text-3xl font-bold text-center mb-2 gradient-banner text-transparent bg-clip-text">HK Junior Market</h1>
-    <p class="text-gray-500 mb-8 text-center" id="lang-subtitle">Learn to invest, the fun way!</p>
+    <p class="text-gray-500 mb-8 text-center">Learn to invest, the fun way!</p>
     
     <div class="w-full max-w-sm bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100">
-        <label class="block text-sm font-bold mb-2">Select Avatar</label>
-        <div class="flex justify-between mb-6 text-4xl" id="avatar-selector">
-            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🦊')">🦊</span>
+        <label class="block text-sm font-bold mb-3 text-center text-gray-500">Select Avatar</label>
+        
+        <!-- Expanded Avatars -->
+        <div class="flex flex-wrap justify-center gap-4 mb-6 text-5xl" id="avatar-selector">
             <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐼')">🐼</span>
             <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐯')">🐯</span>
+            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐰')">🐰</span>
+            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🦊')">🦊</span>
+            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐶')">🐶</span>
+            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐱')">🐱</span>
+            <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🦄')">🦄</span>
             <span class="cursor-pointer grayscale hover:grayscale-0 transition" onclick="selectAvatar(this, '🐸')">🐸</span>
         </div>
         
         <label class="block text-sm font-bold mb-2">Your Name</label>
-        <input type="text" id="player-name" class="w-full p-3 rounded-lg border border-gray-300 mb-6 text-lg" placeholder="e.g. Jayna">
+        <input type="text" id="player-name" class="w-full p-4 rounded-xl border border-gray-300 mb-6 text-lg" placeholder="Enter your name...">
         
-        <button onclick="joinSession()" class="w-full gradient-banner text-white font-bold py-4 rounded-xl text-lg shadow-lg active:scale-95 transition">Start Investing</button>
+        <button onclick="joinSession()" class="w-full gradient-banner text-white font-bold py-4 rounded-xl text-xl shadow-lg active:scale-95 transition">Start Investing</button>
     </div>
     
     <div class="mt-8 flex gap-4">
-        <button onclick="toggleLanguage()" class="text-sm text-gray-400 font-bold border rounded px-3 py-1">EN / 繁體</button>
-        <button onclick="createAdminSession()" class="text-sm text-gray-400 font-bold border rounded px-3 py-1">Create Admin Session</button>
+        <button onclick="toggleLanguage()" class="text-sm text-gray-500 font-bold border border-gray-300 rounded-lg px-4 py-2 bg-gray-50">EN / 繁體</button>
+        <button onclick="createAdminSession()" class="text-sm text-blue-600 font-bold border border-blue-200 rounded-lg px-4 py-2 bg-blue-50">Create Admin Session</button>
     </div>
 </div>
 
 <!-- Main Dashboard -->
 <div id="screen-main" class="hide min-h-screen">
     <!-- Header -->
-    <div class="gradient-banner text-white p-6 rounded-b-3xl shadow-md">
+    <div class="gradient-banner text-white p-6 rounded-b-3xl shadow-md pt-12">
         <div class="flex justify-between items-center mb-4">
             <div class="flex items-center gap-3">
                 <span id="ui-avatar" class="text-3xl bg-white/20 p-2 rounded-full">🐼</span>
@@ -87,13 +84,13 @@
                     <p class="text-white/80 text-sm" id="ui-session">Session: ----</p>
                 </div>
             </div>
-            <button onclick="shareLink()" class="bg-white/20 px-3 py-1 rounded-full text-sm font-bold active:bg-white/40">🔗 Invite</button>
+            <button onclick="shareLink()" class="bg-white/20 px-4 py-2 rounded-full text-sm font-bold active:bg-white/40 shadow">🔗 Invite</button>
         </div>
         
-        <div class="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/20">
-            <p class="text-sm font-bold text-white/80">Net Worth</p>
+        <div class="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/20">
+            <p class="text-sm font-bold text-white/80" id="lbl-nw">Net Worth</p>
             <h1 class="text-4xl font-black tracking-tight mt-1" id="ui-networth">HK$ 0.00</h1>
-            <p class="text-sm mt-2 text-white/90">Cash: <span id="ui-cash" class="font-bold">HK$ 0.00</span></p>
+            <p class="text-sm mt-2 text-white/90"><span id="lbl-cash">Cash:</span> <span id="ui-cash" class="font-bold">HK$ 0.00</span></p>
         </div>
     </div>
 
@@ -119,81 +116,83 @@
     </div>
 
     <!-- Footer Admin Link -->
-    <div class="fixed bottom-4 w-full text-center">
-        <button onclick="openAdmin()" class="text-xs text-gray-400 font-bold bg-white px-4 py-1 rounded-full shadow border">Parent Controls 🔒</button>
+    <div class="fixed bottom-6 w-full text-center">
+        <button onclick="openAdmin()" id="lbl-admin-btn" class="text-xs text-gray-500 font-bold bg-white px-5 py-2 rounded-full shadow-lg border border-gray-200">Parent Controls 🔒</button>
     </div>
 </div>
 
 <!-- Stock Detail & Trade Modal -->
 <div id="modal-stock" class="fixed inset-0 modal-bg z-50 flex flex-col justify-end hide">
-    <div class="bg-white rounded-t-3xl p-6 h-[85vh] overflow-y-auto relative transform transition-transform">
-        <button onclick="closeModal('modal-stock')" class="absolute top-4 right-4 bg-gray-100 rounded-full w-8 h-8 font-bold">X</button>
+    <div class="bg-white rounded-t-3xl p-6 pt-16 h-[88vh] overflow-y-auto relative transform transition-transform">
+        
+        <!-- Repositioned & Enlarged X Button for iPhone safe area -->
+        <button onclick="closeModal('modal-stock')" class="absolute top-4 right-5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full w-12 h-12 flex items-center justify-center font-black text-xl shadow-sm z-50 border border-gray-200">X</button>
         
         <h2 id="modal-stock-name" class="text-2xl font-black mt-2">Company Name</h2>
         <p id="modal-stock-symbol" class="text-gray-500 font-bold">0000.HK</p>
         
-        <div class="text-4xl font-black mt-4 mb-1" id="modal-stock-price">HK$ 0.00</div>
-        <div id="modal-stock-change" class="text-lg font-bold mb-6">+0.00%</div>
+        <div class="text-5xl font-black mt-4 mb-1" id="modal-stock-price">HK$ 0.00</div>
+        <div id="modal-stock-change" class="text-xl font-bold mb-6">+0.00%</div>
 
         <!-- News & AI Summary -->
-        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-6">
-            <h3 class="font-bold text-blue-800 mb-2 flex justify-between items-center">
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-6">
+            <h3 class="font-bold text-blue-800 mb-3 flex justify-between items-center">
                 📰 Latest Headlines
-                <button onclick="generateAISummary()" class="bg-blue-600 text-white text-xs px-2 py-1 rounded shadow active:scale-95">✨ Explain Like I'm 10</button>
+                <button onclick="generateAISummary()" class="bg-blue-600 text-white text-xs px-3 py-2 rounded-lg shadow active:scale-95">✨ Explain Like I'm 10</button>
             </h3>
             <ul id="modal-news-list" class="text-sm text-gray-700 space-y-2 mb-3 list-disc pl-4">
                 <li>Fetching real headlines...</li>
             </ul>
-            <div id="modal-ai-summary" class="hidden bg-white p-3 rounded text-sm text-blue-900 border border-blue-200 font-medium"></div>
+            <div id="modal-ai-summary" class="hidden bg-white p-4 rounded-xl text-sm text-blue-900 border border-blue-200 font-medium shadow-sm"></div>
         </div>
         
         <!-- Trade Interface -->
-        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-4">
+        <div class="bg-gray-50 p-5 rounded-2xl border border-gray-200 mb-8">
             <div class="flex justify-between mb-4">
-                <span class="font-bold text-gray-500">Your Cash:</span>
-                <span class="font-bold" id="modal-user-cash">HK$ 0.00</span>
+                <span class="font-bold text-gray-500" id="lbl-ycash">Your Cash:</span>
+                <span class="font-bold text-lg" id="modal-user-cash">HK$ 0.00</span>
             </div>
-            <div class="flex justify-between mb-4">
-                <span class="font-bold text-gray-500">You Own:</span>
-                <span class="font-bold" id="modal-user-shares">0 Shares</span>
+            <div class="flex justify-between mb-6">
+                <span class="font-bold text-gray-500" id="lbl-own">You Own:</span>
+                <span class="font-bold text-lg text-blue-600" id="modal-user-shares">0 Shares</span>
             </div>
             
-            <div class="flex gap-2">
-                <button id="btn-sell" onclick="executeTrade('sell')" class="flex-1 bg-red-100 text-red-600 font-bold py-3 rounded-lg border border-red-200 active:bg-red-200">Sell 1</button>
-                <button id="btn-buy" onclick="executeTrade('buy')" class="flex-1 bg-green-500 text-white font-bold py-3 rounded-lg shadow-md active:bg-green-600">Buy 1</button>
+            <div class="flex gap-3">
+                <button id="btn-sell" onclick="executeTrade('sell')" class="flex-1 bg-red-100 text-red-600 font-black py-4 rounded-xl border border-red-200 active:bg-red-200 text-lg">Sell 1</button>
+                <button id="btn-buy" onclick="executeTrade('buy')" class="flex-1 bg-green-500 text-white font-black py-4 rounded-xl shadow-lg active:bg-green-600 text-lg">Buy 1</button>
             </div>
-            <p id="trade-warning" class="text-center text-red-500 text-xs mt-3 font-bold hide">Market is closed. Try again during trading hours.</p>
+            <p id="trade-warning" class="text-center text-red-500 text-sm mt-4 font-bold hide">Market is closed. Try again during trading hours.</p>
         </div>
     </div>
 </div>
 
 <!-- Admin PIN Modal -->
 <div id="modal-pin" class="fixed inset-0 modal-bg z-50 flex items-center justify-center hide">
-    <div class="bg-white p-6 rounded-2xl w-80 text-center shadow-2xl">
-        <h2 class="text-xl font-black mb-2">Admin Access</h2>
-        <p class="text-sm text-gray-500 mb-4">Enter Session PIN</p>
-        <input type="password" id="admin-pin-input" class="w-full text-center text-2xl tracking-widest p-3 border rounded-xl mb-4" maxlength="6">
-        <div class="flex gap-2">
-            <button onclick="closeModal('modal-pin')" class="flex-1 bg-gray-100 font-bold py-2 rounded-lg">Cancel</button>
-            <button onclick="verifyPin()" class="flex-1 bg-gray-800 text-white font-bold py-2 rounded-lg">Unlock</button>
+    <div class="bg-white p-8 rounded-3xl w-80 text-center shadow-2xl">
+        <h2 class="text-2xl font-black mb-2">Admin Access</h2>
+        <p class="text-sm text-gray-500 mb-6">Enter Session PIN</p>
+        <input type="password" id="admin-pin-input" class="w-full text-center text-3xl tracking-widest p-4 border-2 rounded-xl mb-6 font-mono" maxlength="6">
+        <div class="flex gap-3">
+            <button onclick="closeModal('modal-pin')" class="flex-1 bg-gray-100 font-bold py-3 rounded-xl">Cancel</button>
+            <button onclick="verifyPin()" class="flex-1 bg-gray-800 text-white font-bold py-3 rounded-xl">Unlock</button>
         </div>
     </div>
 </div>
 
 <!-- Admin Panel -->
 <div id="modal-admin" class="fixed inset-0 bg-gray-50 z-50 overflow-y-auto hide">
-    <div class="bg-gray-800 text-white p-6 sticky top-0 shadow-md">
+    <div class="bg-gray-800 text-white p-6 pt-12 sticky top-0 shadow-md">
         <div class="flex justify-between items-center">
-            <h2 class="text-xl font-black">Parent Admin Console</h2>
-            <button onclick="closeModal('modal-admin')" class="font-bold text-gray-300">Close</button>
+            <h2 class="text-2xl font-black">Parent Console</h2>
+            <button onclick="closeModal('modal-admin')" class="font-bold text-gray-300 bg-white/10 px-4 py-2 rounded-full">Close</button>
         </div>
     </div>
     <div class="p-6">
         <div class="grid gap-3 mb-8" id="admin-player-list">
-            <!-- Player admin cards injected here -->
+            <p class="text-center text-gray-500 mt-10 font-bold">Player management connects here.</p>
         </div>
-        <button onclick="alert('Sunday Round-Up generated and sent to players!');" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg mb-4 text-lg">📰 Trigger Sunday Round-Up</button>
-        <button onclick="alert('Round Ended! Winner podium revealed.');" class="w-full bg-yellow-500 text-white font-bold py-4 rounded-xl shadow-lg text-lg">🏆 End Round</button>
+        <button onclick="alert('Sunday Round-Up generated!');" class="w-full bg-blue-600 text-white font-black py-4 rounded-2xl shadow-lg mb-4 text-lg">📰 Trigger Sunday Round-Up</button>
+        <button onclick="alert('Round Ended! Winner podium revealed.');" class="w-full bg-yellow-500 text-white font-black py-4 rounded-2xl shadow-lg text-lg">🏆 End Round</button>
     </div>
 </div>
 
@@ -212,26 +211,43 @@
         { sym: '9896.HK', en: 'MINISO', zh: '名創優品', descEn: 'Plushies & Lifestyle', descZh: '毛絨玩具與生活用品' }
     ];
 
+    const UI_DICT = {
+        'en': {
+            'lbl-nw': 'Net Worth', 'lbl-cash': 'Cash:', 'tab-market': 'Market', 'tab-leaderboard': 'Leaderboard',
+            'btn-sell': 'Sell 1', 'btn-buy': 'Buy 1', 'lbl-ycash': 'Your Cash:', 'lbl-own': 'You Own:',
+            'trade-warning': 'Market is closed. Try again during trading hours.',
+            'lbl-admin-btn': 'Parent Controls 🔒'
+        },
+        'zh': {
+            'lbl-nw': '總資產', 'lbl-cash': '現金:', 'tab-market': '市場', 'tab-leaderboard': '排行榜',
+            'btn-sell': '賣出 1', 'btn-buy': '買入 1', 'lbl-ycash': '你的現金:', 'lbl-own': '持有數量:',
+            'trade-warning': '非交易時間，請於開市時再試。',
+            'lbl-admin-btn': '家長控制 🔒'
+        }
+    };
+
     let state = {
-        lang: 'en',
-        db: null,
+        lang: 'en', db: null,
         sessionCode: new URLSearchParams(window.location.search).get('session') || '',
         player: { name: '', avatar: '🐼', cash: 5000, portfolio: {} },
-        marketPrices: {},
-        players: [],
-        marketOpen: false,
-        activeStock: null
+        marketPrices: {}, players: [], marketOpen: false, activeStock: null
     };
 
     let sessionPin = '1234'; 
 
-    // --- 2. INITIALIZATION & FIREBASE ---
+    // Warn before accidental refresh/back swipe
+    window.addEventListener('beforeunload', function (e) {
+        if (!document.getElementById('screen-main').classList.contains('hide')) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    // --- 2. INITIALIZATION ---
     window.onload = () => {
         if (MY_FIREBASE_CONFIG && MY_FIREBASE_CONFIG.apiKey) {
             firebase.initializeApp(MY_FIREBASE_CONFIG);
             state.db = firebase.firestore();
-        } else {
-            console.log("No Firebase config found. Running in Local Mode.");
         }
         
         STOCKS.forEach(s => state.marketPrices[s.sym] = { price: 10.00, change: 0.00 });
@@ -244,11 +260,13 @@
             document.getElementById('screen-login').classList.remove('hide');
         }
         
+        // Fetch prices unconditionally on load so we always get the closing price
+        fetchLivePrices();
         checkMarketHours();
         setInterval(checkMarketHours, 60000); 
     };
 
-    // --- 3. LIVE YAHOO FINANCE DATA (Free Proxy) ---
+    // --- 3. LIVE YAHOO FINANCE DATA ---
     async function fetchLivePrices() {
         if (document.hidden) return; 
         
@@ -269,6 +287,7 @@
             });
             renderMarket();
             updateNetWorth();
+            if(state.activeStock) openStockModal(state.activeStock);
         } catch (e) {
             console.error("Using fallback prices due to fetch error:", e);
         }
@@ -290,12 +309,12 @@
         
         const banner = document.getElementById('market-status-banner');
         if (state.marketOpen) {
-            banner.className = "mx-4 mt-4 p-3 rounded-lg text-center font-bold shadow-sm transition-colors text-sm bg-green-100 text-green-800 border border-green-200";
-            banner.innerHTML = "🟢 Market is OPEN (Closes at 4:00 PM HKT)";
+            banner.className = "mx-4 mt-4 p-3 rounded-xl text-center font-bold shadow-sm transition-colors text-sm bg-green-100 text-green-800 border border-green-200";
+            banner.innerHTML = state.lang === 'en' ? "🟢 Market is OPEN (Closes at 4:00 PM HKT)" : "🟢 股市交易中 (下午 4:00 收市)";
             fetchLivePrices(); 
         } else {
-            banner.className = "mx-4 mt-4 p-3 rounded-lg text-center font-bold shadow-sm transition-colors text-sm bg-gray-200 text-gray-700 border border-gray-300";
-            banner.innerHTML = "🔴 Market is CLOSED. Trading resumes at 9:30 AM HKT.";
+            banner.className = "mx-4 mt-4 p-3 rounded-xl text-center font-bold shadow-sm transition-colors text-sm bg-gray-200 text-gray-700 border border-gray-300";
+            banner.innerHTML = state.lang === 'en' ? "🔴 Market is CLOSED. Trading resumes at 9:30 AM HKT." : "🔴 股市已收市。將於上午 9:30 開市。";
         }
         
         if(state.activeStock) openStockModal(state.activeStock);
@@ -303,14 +322,23 @@
 
     // --- 5. UI & LOGIC ---
     function selectAvatar(el, icon) {
-        document.querySelectorAll('#avatar-selector span').forEach(s => s.classList.add('grayscale'));
-        el.classList.remove('grayscale');
+        document.querySelectorAll('#avatar-selector span').forEach(s => s.classList.add('grayscale', 'opacity-50'));
+        el.classList.remove('grayscale', 'opacity-50');
         state.player.avatar = icon;
+    }
+
+    function createAdminSession() {
+        const pin = prompt(state.lang === 'en' ? "Set a 4-6 digit Parent PIN for this session:" : "請設定 4-6 位家長 PIN 碼:");
+        if(!pin) return;
+        sessionPin = pin;
+        state.sessionCode = Math.random().toString(36).substring(2,8).toUpperCase();
+        window.history.replaceState(null, '', `?session=${state.sessionCode}`);
+        alert(state.lang === 'en' ? `Session Created! Code: ${state.sessionCode}\nNow enter your name to join.` : `創建成功! 代碼: ${state.sessionCode}\n現在輸入你的名字加入遊戲.`);
     }
 
     function joinSession() {
         const name = document.getElementById('player-name').value.trim();
-        if (!name) return alert("Please enter your name!");
+        if (!name) return alert(state.lang === 'en' ? "Please enter your name!" : "請輸入你的名字!");
         
         state.player.name = name;
         localStorage.setItem('hkjm_name', name);
@@ -328,6 +356,7 @@
         document.getElementById('ui-avatar').innerText = state.player.avatar;
         document.getElementById('ui-session').innerText = `Session: ${state.sessionCode}`;
         
+        updateStaticText();
         renderMarket();
         updateNetWorth();
         
@@ -346,14 +375,14 @@
             const shares = state.player.portfolio[stock.sym] || 0;
             
             container.innerHTML += `
-                <div onclick="openStockModal('${stock.sym}')" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center active:bg-gray-50 transition cursor-pointer">
+                <div onclick="openStockModal('${stock.sym}')" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center active:bg-gray-50 transition cursor-pointer">
                     <div>
-                        <h3 class="font-bold text-lg">${state.lang === 'en' ? stock.en : stock.zh}</h3>
-                        <p class="text-xs text-gray-400">${state.lang === 'en' ? stock.descEn : stock.descZh} • ${shares} Shares</p>
+                        <h3 class="font-bold text-xl mb-1">${state.lang === 'en' ? stock.en : stock.zh}</h3>
+                        <p class="text-sm font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded inline-block">${shares} ${state.lang === 'en' ? 'Shares' : '股'}</p>
                     </div>
                     <div class="text-right">
-                        <p class="font-black text-lg">HK$ ${mData.price.toFixed(2)}</p>
-                        <p class="text-sm font-bold ${color}">${sign}${mData.change.toFixed(2)}%</p>
+                        <p class="font-black text-xl">HK$ ${mData.price.toFixed(2)}</p>
+                        <p class="text-md font-bold ${color}">${sign}${mData.change.toFixed(2)}%</p>
                     </div>
                 </div>
             `;
@@ -373,10 +402,10 @@
         
         const changeEl = document.getElementById('modal-stock-change');
         changeEl.innerText = `${isUp ? '+' : ''}${mData.change.toFixed(2)}%`;
-        changeEl.className = `text-lg font-bold mb-6 ${isUp ? 'text-green-600' : 'text-red-600'}`;
+        changeEl.className = `text-xl font-bold mb-6 ${isUp ? 'text-green-600' : 'text-red-600'}`;
 
         document.getElementById('modal-user-cash').innerText = `HK$ ${state.player.cash.toFixed(2)}`;
-        document.getElementById('modal-user-shares').innerText = `${shares} Shares`;
+        document.getElementById('modal-user-shares').innerText = `${shares}`;
 
         const btnBuy = document.getElementById('btn-buy');
         const btnSell = document.getElementById('btn-sell');
@@ -392,13 +421,7 @@
             warning.classList.remove('hide');
         }
 
-        document.getElementById('modal-news-list').innerHTML = `
-            <li>Company announces strong quarterly earnings.</li>
-            <li>New product line expansion targets younger demographics.</li>
-            <li>Market analysts upgrade stock rating citing steady growth.</li>
-        `;
         document.getElementById('modal-ai-summary').classList.add('hidden');
-
         document.getElementById('modal-stock').classList.remove('hide');
     }
 
@@ -424,7 +447,7 @@
                 state.player.cash -= price;
                 state.player.portfolio[sym] = (state.player.portfolio[sym] || 0) + 1;
             } else {
-                alert("Not enough cash!");
+                alert(state.lang === 'en' ? "Not enough cash!" : "現金不足!");
                 return;
             }
         } else if (type === 'sell') {
@@ -461,12 +484,12 @@
         
         if(tab === 'leaderboard') {
             document.getElementById('view-leaderboard').innerHTML = `
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-yellow-300 flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <span class="text-3xl">${state.player.avatar}</span>
-                        <div><h3 class="font-bold text-lg">${state.player.name}</h3><p class="text-xs text-yellow-600 font-bold">1st Place</p></div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-yellow-400 flex justify-between items-center">
+                    <div class="flex items-center gap-4">
+                        <span class="text-4xl">${state.player.avatar}</span>
+                        <div><h3 class="font-black text-xl">${state.player.name}</h3><p class="text-sm text-yellow-600 font-bold">${state.lang === 'en' ? '1st Place' : '第一名'}</p></div>
                     </div>
-                    <div class="text-right font-black text-lg">${document.getElementById('ui-networth').innerText}</div>
+                    <div class="text-right font-black text-xl text-blue-600">${document.getElementById('ui-networth').innerText}</div>
                 </div>
             `;
         }
@@ -475,12 +498,21 @@
     function shareLink() {
         const url = window.location.href.split('?')[0] + `?session=${state.sessionCode}`;
         navigator.clipboard.writeText(url);
-        alert(`Invite Link Copied!\n\nPaste this in WhatsApp:\n${url}`);
+        alert(state.lang === 'en' ? `Invite Link Copied!\n\nPaste this in WhatsApp:\n${url}` : `邀請連結已複製!\n\n請貼上到 WhatsApp:\n${url}`);
+    }
+
+    function updateStaticText() {
+        const dict = UI_DICT[state.lang];
+        Object.keys(dict).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = dict[id];
+        });
+        checkMarketHours(); // Refreshes banner text
     }
 
     function toggleLanguage() {
         state.lang = state.lang === 'en' ? 'zh' : 'en';
-        alert(`Language switched to ${state.lang === 'en' ? 'English' : '繁體中文'}.`);
+        updateStaticText();
         if(document.getElementById('screen-main').classList.contains('hide') === false) {
             renderMarket();
         }
@@ -499,7 +531,7 @@
             document.getElementById('modal-admin').classList.remove('hide');
             document.getElementById('admin-pin-input').value = '';
         } else {
-            alert('Incorrect PIN!');
+            alert(state.lang === 'en' ? 'Incorrect PIN!' : '密碼錯誤!');
         }
     }
 </script>

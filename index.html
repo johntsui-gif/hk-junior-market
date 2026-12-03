@@ -1041,6 +1041,8 @@
     // ---------------------------------------------------------
     // 5. REAL-TIME / DELAYED HKEX QUOTES VIA CORS PROXY CASCADE
     // ---------------------------------------------------------
+    const PROXY_URL = 'https://hk-market-proxy.john-tsui.workers.dev/?url=';
+
     async function fetchWithTimeout(url, ms = 5500) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
@@ -1056,50 +1058,42 @@
     }
 
     async function fetchSingleYahooChart(ticker) {
-      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1mo`;
-      const proxies = [
-        (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-        (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
-      ];
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=14d&interval=1d`;
+      
+      try {
+        const json = await fetchWithTimeout(PROXY_URL + encodeURIComponent(targetUrl), 5500);
+        const result = json?.chart?.result?.[0];
+        if (!result || !result.meta) return null;
 
-      for (const makeProxyUrl of proxies) {
-        try {
-          const json = await fetchWithTimeout(makeProxyUrl(targetUrl), 5500);
-          const result = json?.chart?.result?.[0];
-          if (!result || !result.meta) continue;
+        const meta = result.meta;
+        const closesRaw = result.indicators?.quote?.[0]?.close || [];
+        const validCloses = closesRaw
+          .filter(v => typeof v === 'number' && !Number.isNaN(v) && v > 0)
+          .map(v => Number(v.toFixed(2)));
 
-          const meta = result.meta;
-          const closesRaw = result.indicators?.quote?.[0]?.close || [];
-          const validCloses = closesRaw
-            .filter(v => typeof v === 'number' && !Number.isNaN(v) && v > 0)
-            .map(v => Number(v.toFixed(2)));
+        const currentPrice = Number((meta.regularMarketPrice || validCloses[validCloses.length - 1] || 0).toFixed(2));
+        if (!currentPrice || currentPrice <= 0) return null;
 
-          const currentPrice = Number((meta.regularMarketPrice || validCloses[validCloses.length - 1] || 0).toFixed(2));
-          if (!currentPrice || currentPrice <= 0) continue;
+        const history14 = validCloses.slice(-14);
+        if (history14.length === 0) history14.push(currentPrice);
+        // Ensure latest point reflects regularMarketPrice
+        history14[history14.length - 1] = currentPrice;
 
-          const history14 = validCloses.slice(-14);
-          if (history14.length === 0) history14.push(currentPrice);
-          // Ensure latest point reflects regularMarketPrice
-          history14[history14.length - 1] = currentPrice;
+        const prevClose = Number((
+          meta.chartPreviousClose ||
+          meta.previousClose ||
+          (history14.length >= 2 ? history14[history14.length - 2] : currentPrice)
+        ).toFixed(2));
 
-          const prevClose = Number((
-            meta.chartPreviousClose ||
-            meta.previousClose ||
-            (history14.length >= 2 ? history14[history14.length - 2] : currentPrice)
-          ).toFixed(2));
-
-          return {
-            price: currentPrice,
-            prevClose,
-            history: history14,
-            isLive: true
-          };
-        } catch (err) {
-          // Try next proxy in cascade
-        }
+        return {
+          price: currentPrice,
+          prevClose,
+          history: history14,
+          isLive: true
+        };
+      } catch (err) {
+        return null;
       }
-      return null;
     }
 
     window.refreshLiveMarketQuotes = async function(userTriggered = false) {
@@ -1109,15 +1103,19 @@
       if (refreshBtn) refreshBtn.disabled = true;
 
       let liveSuccessCount = 0;
-      const tasks = STOCKS_CATALOG.map(async (s) => {
+      const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+      // Stagger requests sequentially with 150ms delay to avoid rate limiting
+      for (let i = 0; i < STOCKS_CATALOG.length; i++) {
+        const s = STOCKS_CATALOG[i];
+        if (i > 0) await delay(150);
+        
         const quote = await fetchSingleYahooChart(s.ticker);
         if (quote) {
           liveMarketState[s.ticker] = quote;
           liveSuccessCount++;
         }
-      });
-
-      await Promise.allSettled(tasks);
+      }
 
       if (liveSuccessCount > 0) {
         feedStatusMode = 'live';
@@ -2053,29 +2051,27 @@
     }
 
     async function fetchRealHeadlinesForStock(stockObj) {
-      const cacheKey = `${stockObj.ticker}_${currentLang}`;
+      const cacheKey = `${stockObj.ticker}_${currentLang}_yfin`;
       if (newsCache[cacheKey]) return newsCache[cacheKey];
 
-      const rssQuery = currentLang === 'zh' ? stockObj.queryZh : stockObj.queryEn;
-      const hlParam = currentLang === 'zh' ? "hl=zh-HK&gl=HK&ceid=HK:zh-Hant" : "hl=en-HK&gl=HK&ceid=HK:en";
-      const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(rssQuery)}&${hlParam}`;
-      const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRssUrl)}`;
+      const targetUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(stockObj.ticker)}&quotesCount=0&newsCount=5`;
+      const fullUrl = PROXY_URL + encodeURIComponent(targetUrl);
 
       try {
-        const data = await fetchWithTimeout(proxyUrl, 4500);
-        if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
-          const slice = data.items.slice(0, 5);
+        const data = await fetchWithTimeout(fullUrl, 4500);
+        if (data && data.news && data.news.length > 0) {
+          const slice = data.news.slice(0, 5);
           const processed = [];
           for (const item of slice) {
-            const parts = item.title.split(" - ");
-            const source = parts.length > 1 ? parts.pop() : (item.author || "HK Finance");
-            let cleanTitle = parts.join(" - ").trim();
+            let cleanTitle = item.title;
             if (currentLang === 'en') {
               cleanTitle = await translateToEnglishIfChinese(cleanTitle);
             }
-            const pubDate = item.pubDate
-              ? new Date(item.pubDate).toLocaleDateString('en-HK', { month: 'short', day: 'numeric' })
+            const source = item.publisher || "Yahoo Finance";
+            const pubDate = item.providerPublishTime 
+              ? new Date(item.providerPublishTime * 1000).toLocaleDateString('en-HK', { month: 'short', day: 'numeric' })
               : 'Recent';
+            
             processed.push({
               title: cleanTitle,
               source,

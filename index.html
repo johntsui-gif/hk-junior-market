@@ -635,7 +635,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ---------------------------------------------------------
     // 1. PRE-FILLED FIREBASE CONFIGURATION (LIVE MULTI-DEVICE)
@@ -1488,6 +1488,10 @@
       } else {
         existingPlayer.name = name;
         existingPlayer.avatar = selectedAvatar;
+        // Notify player they successfully restored their cross-device profile
+        setTimeout(() => {
+            showToast(currentLang === 'zh' ? `歡迎回來，${name}！你的資產已還原。` : `Welcome back, ${name}! Profile restored.`, "success");
+        }, 1000);
       }
 
       await persistPlayerDoc(code, existingPlayer);
@@ -2315,6 +2319,9 @@
                   <div class="text-[11px] font-bold text-slate-500">Cash: ${formatHKD(p.cash)} · Net Worth: ${formatHKD(m.netWorth)}</div>
                 </div>
               </div>
+              <button onclick="adminConfirmRemovePlayer('${p.id}', this)" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[10px] font-black uppercase shrink-0 border border-rose-100 transition-colors">
+                ${currentLang === 'zh' ? '移除' : 'Remove'}
+              </button>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <button onclick="adminAdjustCash('${p.id}', 500, 'Allowance Bonus!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+HK$500</button>
@@ -2403,6 +2410,51 @@
 
       renderDashboard();
       showToast(`New ${newDays}-day round started! All players reset to starting cash.`, "success");
+    };
+
+    window.adminConfirmRemovePlayer = function(pid, btnElement) {
+        // Two-tap inline confirmation to prevent accidental deletes without using browser alerts
+        if (btnElement.dataset.confirm === "true") {
+            adminExecuteRemovePlayer(pid);
+        } else {
+            const originalText = btnElement.innerHTML;
+            btnElement.dataset.confirm = "true";
+            btnElement.innerHTML = currentLang === 'zh' ? '確認移除？' : 'Confirm?';
+            btnElement.classList.replace('bg-rose-50', 'bg-rose-600');
+            btnElement.classList.replace('text-rose-600', 'text-white');
+            
+            // Reset button if not confirmed within 3 seconds
+            setTimeout(() => {
+                if (btnElement && btnElement.parentNode) {
+                    btnElement.dataset.confirm = "false";
+                    btnElement.innerHTML = originalText;
+                    btnElement.classList.replace('bg-rose-600', 'bg-rose-50');
+                    btnElement.classList.replace('text-white', 'text-rose-600');
+                }
+            }, 3000);
+        }
+    };
+
+    window.adminExecuteRemovePlayer = async function(pid) {
+      const p = playersMap[pid];
+      if (!p) return;
+      const pname = p.name;
+      
+      // Remove locally
+      delete playersMap[pid];
+      saveLocalBackup(currentSessionCode, sessionData, playersMap);
+
+      // Remove from Firebase Firestore
+      if (isCloudConnected && db) {
+        try {
+          await deleteDoc(doc(db, "hk_junior_sessions", currentSessionCode, "players", pid));
+        } catch (err) {
+          console.warn("Failed to delete player from Firestore:", err);
+        }
+      }
+
+      renderAdminPanelContent(); // Instantly refresh the admin players list
+      showToast(currentLang === 'zh' ? `已移除玩家 ${pname}` : `Removed player ${pname}`, "success");
     };
 
     // ---------------------------------------------------------

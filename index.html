@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>HK Junior Market — 港股小達人</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Junior Market — 小小股市通</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="./config.js"></script>
 
   <!-- iOS & Android Web App (PWA) Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -20,7 +23,7 @@
 
   <style>
     html, body {
-      overscroll-behavior-y: none;
+      overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
       font-family: 'Nunito', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -83,6 +86,14 @@
     .card-press:active {
       transform: scale(0.985);
     }
+    #app-screen { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
+    .junior-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 42rem); z-index: 35; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: white; box-shadow: 0 -4px 20px #0f172a12; }
+    .avatar-art { width: 100%; height: 100%; display: block; }
+    #avatar-grid button { min-height: 58px; }
+    .avatar-tile { aspect-ratio: 1; padding: 4px; }
+    .jr-pull { position: fixed; top: max(3px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 49; background: #312e81; color: white; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; pointer-events: none; }
+    #header-countdown-pill { display: inline-block; }
+    @media (max-width: 380px) { #header-countdown-pill { font-size: 9px; } }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200">
@@ -182,7 +193,7 @@
 
         <div>
           <label class="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2" data-i18n="pickAvatarLabel">
-            Pick Your Giant Avatar
+            Pick Your Character
           </label>
           <div id="avatar-grid" class="grid grid-cols-5 gap-2.5"></div>
         </div>
@@ -270,11 +281,12 @@
   <!-- 2. MAIN GAME DASHBOARD                                    -->
   <!-- ========================================================= -->
   <div id="app-screen" class="hidden min-h-screen max-w-2xl mx-auto safe-bottom-pad">
+    <div id="pull-status" class="jr-pull hidden" role="status" aria-live="polite"></div>
     <!-- Sticky Safe-Area Header -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pb-3 safe-top-bar">
       <div class="flex items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span id="header-avatar" class="text-3xl bg-indigo-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100">🐼</span>
+          <button id="header-avatar" onclick="openAvatarPicker()" title="Change avatar" aria-label="Change avatar" class="bg-indigo-50 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 overflow-hidden">🐼</button>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h2 id="header-player-name" class="font-black text-base text-slate-900 truncate max-w-[110px] sm:max-w-[160px]">Player</h2>
@@ -358,7 +370,7 @@
       </section>
 
       <!-- Navigation Tabs: Market / My Portfolio / Leaderboard -->
-      <div class="grid grid-cols-3 gap-2 p-1.5 bg-slate-200/80 rounded-2xl">
+      <nav aria-label="Game sections" class="junior-nav grid grid-cols-3 gap-2 p-2 border-t border-slate-200 rounded-t-2xl">
         <button id="nav-market-btn" onclick="switchMainTab('market')" class="py-3 rounded-xl bg-white text-indigo-700 font-black text-xs sm:text-sm shadow-2xs transition" data-i18n="navMarket">
           🏪 HK Market (10)
         </button>
@@ -368,14 +380,14 @@
         <button id="nav-leaderboard-btn" onclick="switchMainTab('leaderboard')" class="py-3 rounded-xl text-slate-600 font-extrabold text-xs sm:text-sm transition" data-i18n="navLeaderboard">
           🏆 Family Rank
         </button>
-      </div>
+      </nav>
 
-      <!-- TAB 1: HK MARKET STOCK LIST -->
+      <!-- TAB 1: MARKET STOCK LIST -->
       <section id="view-market" class="space-y-3">
         <div class="flex items-center justify-between px-1">
           <h3 class="font-black text-base text-slate-800" data-i18n="tapCompanyHint">Tap any company to read real news & trade</h3>
           <button onclick="openSundayRoundupModal()" class="text-xs font-black text-indigo-600 hover:underline" data-i18n="weeklyRoundupLink">
-            📰 Sunday 5PM EST Round-Up →
+            📰 Sunday 5PM ET Round-Up →
           </button>
         </div>
         <div id="stock-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -385,6 +397,7 @@
       <section id="view-portfolio" class="hidden space-y-3">
         <h3 class="font-black text-base text-slate-800 px-1" data-i18n="myHoldingsTitle">Companies You Own</h3>
         <div id="portfolio-container" class="space-y-3"></div>
+        <section class="rounded-2xl p-4 bg-white border border-slate-200 space-y-2"><h3 id="trade-history-title" class="font-black text-sm">Recent trades</h3><div id="trade-history" class="space-y-1"></div></section>
       </section>
 
       <!-- TAB 3: FAMILY LEADERBOARD -->
@@ -445,9 +458,14 @@
               <span id="modal-stock-price" class="text-3xl font-black text-slate-900">HK$27.50</span>
               <span id="modal-stock-change" class="ml-2 text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">+1.8%</span>
             </div>
-            <span class="text-[11px] font-extrabold text-slate-400" data-i18n="trend14DayLabel">14-Day History</span>
+            <span id="chart-period-label" class="text-[11px] font-extrabold text-slate-500">Price history</span>
           </div>
-          <div id="modal-chart-box" class="w-full h-28"></div>
+          <div class="flex gap-2" id="chart-periods" aria-label="Chart period">
+          <button onclick="chooseChartPeriod('day')" data-period="day" class="flex-1 text-xs font-black rounded-lg p-2 bg-white border">1D</button>
+          <button onclick="chooseChartPeriod('week')" data-period="week" class="flex-1 text-xs font-black rounded-lg p-2 bg-white border">1W</button>
+          <button onclick="chooseChartPeriod('month')" data-period="month" class="flex-1 text-xs font-black rounded-lg p-2 bg-white border">1M</button>
+        </div><div id="modal-chart-box" class="w-full h-28"></div>
+        <div id="chart-explanation" class="text-xs font-bold text-slate-600"></div>
         </div>
 
         <!-- Your Position Box -->
@@ -546,7 +564,7 @@
             🗓️ Weekly Family Check-In
           </span>
           <h3 class="text-xl font-black text-slate-900 mt-1" data-i18n="sundayModalTitle">
-            Sunday 5:00 PM EST Market Round-Up
+            Sunday 5:00 PM ET Market Round-Up
           </h3>
           <p id="sunday-edition-stamp" class="text-xs font-bold text-slate-500">Edition: Sunday 5:00 PM EST (Monday 6:00 AM HKT)</p>
         </div>
@@ -609,6 +627,13 @@
               </div>
             </div>
 
+            <div class="space-y-1.5">
+              <label id="next-market-label" for="admin-next-market" class="text-xs font-black text-slate-600">Market for next round</label>
+              <select id="admin-next-market" class="w-full p-3 rounded-xl bg-white border border-slate-300 text-sm font-bold"><option value="HK">Hong Kong · HKD</option><option value="US">United States · USD (12 stocks)</option></select>
+              <p id="market-provider-note" class="text-[11px] font-bold text-slate-500"></p>
+              <label id="next-cash-label" for="admin-next-cash" class="text-xs font-bold text-slate-600">Starting cash for next round</label>
+              <input id="admin-next-cash" type="number" min="100" step="100" value="5000" class="w-full p-2.5 rounded-xl bg-white border border-slate-300 font-bold"/>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <button onclick="adminStartNewRound()" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-2xs">
                 🔄 <span data-i18n="startNewRoundBtn">Start New Round (Reset Cash)</span>
@@ -632,10 +657,16 @@
   <!-- ========================================================= -->
   <!-- JAVASCRIPT APPLICATION LOGIC                              -->
   <!-- ========================================================= -->
+  <div id="avatar-modal" class="fixed inset-0 hidden items-center justify-center p-4 bg-slate-900/60 z-50" role="dialog" aria-modal="true" aria-label="Choose avatar">
+    <div class="bg-white w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between"><h3 id="avatar-modal-title" class="font-black text-lg">Choose your character</h3><button onclick="closeAvatarPicker()" aria-label="Close" class="w-11 h-11 bg-slate-100 rounded-xl font-black">×</button></div>
+      <div id="avatar-edit-grid" class="grid grid-cols-5 gap-2"></div>
+    </div>
+  </div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot, deleteDoc, runTransaction, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ---------------------------------------------------------
     // 1. PRE-FILLED FIREBASE CONFIGURATION (LIVE MULTI-DEVICE)
@@ -659,7 +690,7 @@
     // ---------------------------------------------------------
     // 2. 10 CURATED HONG KONG COMPANIES (WITH MINISO)
     // ---------------------------------------------------------
-    const STOCKS_CATALOG = [
+    const HK_CATALOG = [
       {
         ticker: "0066.HK",
         nameEn: "MTR Corporation",
@@ -822,15 +853,48 @@
       }
     ];
 
-    const GIANT_AVATARS = ["🐼", "🦄", "🦊", "🐯", "🐨", "🦁", "🐸", "🐙", "🦋", "🐬", "🦖", "🐧", "🦉", "🐰", "🚀"];
+    const US_CATALOG = [
+      ['AAPL','Apple','蘋果公司','📱','Phones, tablets and computers','手機、平板及電腦'],
+      ['MSFT','Microsoft','微軟','💻','Windows, software and Minecraft','Windows、軟件及 Minecraft'],
+      ['DIS','Disney','迪士尼','🏰','Movies and theme parks','電影及主題樂園'],
+      ['GOOGL','Alphabet','Alphabet（Google）','🔍','Google and YouTube','Google 及 YouTube'],
+      ['NFLX','Netflix','Netflix','🎬','Movies and television','電影及電視節目'],
+      ['RBLX','Roblox','Roblox','🎮','Online games and creation','網上遊戲及創作'],
+      ['AMZN','Amazon','亞馬遜','📦','Online shops and cloud computing','網上購物及雲端運算'],
+      ['MCD',"McDonald's",'麥當勞','🍔','Burgers and restaurants','漢堡及餐廳'],
+      ['NKE','Nike','Nike','👟','Shoes and sportswear','鞋及運動服飾'],
+      ['KO','Coca-Cola','可口可樂','🥤','Drinks and soft drinks','汽水及飲品'],
+      ['NVDA','NVIDIA','英偉達','🖥️','Graphics chips and AI computers','圖像晶片及人工智能電腦'],
+      ['TSLA','Tesla','特斯拉','🚗','Electric cars and energy','電動車及能源']
+    ].map(([ticker,nameEn,nameZh,icon,descEn,descZh]) => ({ticker,nameEn,nameZh,icon,descEn,descZh,basePrice:null,fallbackNews:[]}));
+    const ALL_STOCKS = [...HK_CATALOG, ...US_CATALOG];
+    let STOCKS_CATALOG = HK_CATALOG;
+    const GIANT_AVATARS = Array.from({length: 42}, (_,i) => 'junior-'+i);
+    const LEGACY_AVATARS = ["🐼", "🦄", "🦊", "🐯", "🐨", "🦁", "🐸", "🐙", "🦋", "🐬", "🦖", "🐧", "🦉", "🐰", "🚀"];
+    const AVATAR_PALETTES = [['#e9d5ff','#7c3aed','#fce7f3'],['#dbeafe','#2563eb','#fef3c7'],['#ccfbf1','#0f766e','#fef9c3'],['#ffedd5','#c2410c','#fef3c7'],['#fce7f3','#be185d','#fdf2f8'],['#e0f2fe','#0369a1','#f0f9ff']];
+    function avatarMarkup(value) {
+      let n = GIANT_AVATARS.indexOf(value);
+      if (n<0) n = Math.max(0,LEGACY_AVATARS.indexOf(value));
+      const [bg,ink,face] = AVATAR_PALETTES[n%6]; const kind=Math.floor(n/6);
+      const ears = kind===0 ? '<circle cx="17" cy="16" r="11"/><circle cx="47" cy="16" r="11"/>' : kind===1 ? '<path d="M8 23 10 5 26 19 M38 19 54 5 56 23"/>' : kind===2 ? '<ellipse cx="22" cy="13" rx="7" ry="14"/><ellipse cx="42" cy="13" rx="7" ry="14"/>' : kind===3 ? '<path d="M15 26 10 8 28 18 M36 18 54 8 49 26"/>' : kind===4 ? '<circle cx="32" cy="8" r="5"/><path d="M32 8v13" stroke="'+ink+'" stroke-width="4"/>' : kind===5 ? '<path d="M12 22 12 11 32 3 52 11 52 22"/>' : '<path d="M10 24 Q9 0 32 10 Q56 0 54 24"/>';
+      const eyes = kind===0 ? '<ellipse cx="22" cy="31" rx="8" ry="10"/><ellipse cx="42" cy="31" rx="8" ry="10"/>' : kind===4 ? '<rect x="14" y="25" width="36" height="16" rx="7"/>' : '';
+      return `<svg class="avatar-art" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="64" height="64" rx="16" fill="${bg}"/><g fill="${ink}">${ears}</g><path d="M8 62 Q10 47 32 47 Q54 47 56 62" fill="${ink}"/><path d="M11 31 Q11 13 32 13 Q53 13 53 31 V39 Q53 53 32 53 Q11 53 11 39Z" fill="${face}" stroke="${ink}" stroke-width="2.5"/><g fill="${ink}">${eyes}</g><g fill="${kind===0||kind===4?'white':'#24334a'}"><circle cx="23" cy="32" r="3.1"/><circle cx="41" cy="32" r="3.1"/></g><g fill="#fb7185" opacity=".65"><ellipse cx="17" cy="39" rx="4" ry="2.4"/><ellipse cx="47" cy="39" rx="4" ry="2.4"/></g><path d="M28 42 Q32 46 36 42" stroke="${ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="37" r="2.1" fill="${ink}"/></svg>`;
+    }
+    const marketKey=()=>sessionData?.market === 'US' ? 'US' : 'HK';
+    const cashPrefix=()=>marketKey()==='US'?'US$':'HK$';
+    const sharedBase=()=>String(window.JUNIOR_CONFIG?.sharedApiBase||'').replace(/\/$/,'');
+    const safeText = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let refreshMarket=null;let chartPeriod='week', quoteTimer=null, refreshPromise=null, quoteRetryTimer=null, activeTab='market';
+    let feedStatusModeByMarket={HK:'loading',US:'loading'};
+    const L=(en,zh)=>currentLang==='zh'?zh:en;
 
     // ---------------------------------------------------------
     // 3. BILINGUAL UI DICTIONARY (ENGLISH / 繁體中文)
     // ---------------------------------------------------------
     const I18N = {
       en: {
-        appTitle: "HK Junior Market",
-        appSubtitle: "Real Hong Kong stock prices, live family leaderboards & kid-friendly market news!",
+        appTitle: "Junior Market",
+        appSubtitle: "Real market prices, family rankings & kid-friendly market news!",
         joinTabBtn: "👧 Join Family Game",
         createTabBtn: "🛡️ Parent Setup",
         sessionCodeLabel: "6-Character Family Session Code",
@@ -852,11 +916,11 @@
         totalNetWorthLabel: "Total Net Worth (Cash + Stocks)",
         cashAvailableLabel: "Cash Available",
         stocksValueLabel: "Stocks Value",
-        navMarket: "🏪 HK Market (10)",
+        navMarket: "🏪 Market",
         navPortfolio: "🎒 My Stocks",
         navLeaderboard: "🏆 Family Rank",
         tapCompanyHint: "Tap any company to read real news & trade",
-        weeklyRoundupLink: "📰 Sunday 5PM EST Round-Up →",
+        weeklyRoundupLink: "📰 Sunday 5PM ET Round-Up →",
         myHoldingsTitle: "Companies You Own",
         familyLeaderboardTitle: "Live Family Leaderboard",
         copyInviteBtn: "Copy Invite Link",
@@ -870,11 +934,11 @@
         buyBtn: "BUY",
         sellBtn: "SELL",
         sellAllBtn: "Sell 100% of My Shares in This Company",
-        realNewsHeader: "Latest HK Market Headlines",
-        newsSubNote: "Live HK financial feeds · Auto-translated",
+        realNewsHeader: "Latest Market Headlines",
+        newsSubNote: "Verified headlines · translated when available",
         eli10Btn: "Explain Like I'm 10",
         eli10Badge: "🧠 Big Picture Summary (For 10-Year-Olds)",
-        sundayModalTitle: "Sunday 5:00 PM EST Market Round-Up",
+        sundayModalTitle: "Sunday 5:00 PM ET Market Round-Up",
         adminConsoleTitle: "Parent Admin Console",
         enterAdminPinPrompt: "Enter your 4–6 digit Parent PIN to manage round settings & player balances.",
         unlockAdminBtn: "Unlock Controls",
@@ -973,42 +1037,24 @@
     let liveMarketState = {};
     let feedStatusMode = 'loading'; // 'live' | 'cached' | 'loading'
     let feedLastUpdated = null;
-    let roundClockInterval = null;
+    let roundClockInterval = null;let tradeBusy=false;let roundFinalizing=false;let adminBusy=false;let playersReady=false;
 
-    function buildDefaultMarketFallback() {
-      const state = {};
-      STOCKS_CATALOG.forEach(s => {
-        const history = [];
-        let p = s.basePrice * 0.97;
-        for (let i = 0; i < 13; i++) {
-          history.push(Number(p.toFixed(2)));
-          p = p * (1 + ((i % 3 === 0 ? 1 : -0.4) * 0.008));
-        }
-        history.push(s.basePrice);
-        state[s.ticker] = {
-          price: s.basePrice,
-          prevClose: history[history.length - 2] || s.basePrice,
-          history,
-          isLive: false
-        };
-      });
-      return state;
-    }
-
+    function buildDefaultMarketFallback() { return {}; }
     function loadCachedPrices() {
       try {
-        const raw = localStorage.getItem(PRICE_CACHE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.quotes) {
-            liveMarketState = { ...buildDefaultMarketFallback(), ...parsed.quotes };
-            feedLastUpdated = parsed.updatedAt || null;
-            feedStatusMode = 'cached';
-            return;
-          }
-        }
-      } catch (e) {}
-      liveMarketState = buildDefaultMarketFallback();
+        const raw=localStorage.getItem(PRICE_CACHE_KEY+'_'+marketKey());
+        const parsed=raw?JSON.parse(raw):null;
+        liveMarketState=Object.fromEntries(Object.entries(parsed?.quotes||{}).filter(([,q])=>q && Number.isFinite(q.price) && q.price>0 && q.quoteAt));
+        feedLastUpdated=parsed?.updatedAt||null; feedStatusMode=Object.keys(liveMarketState).length?'cached':'loading';
+      } catch { liveMarketState={}; feedLastUpdated=null; feedStatusMode='loading'; }
+    }
+    function useMarket() {
+      const catalog=marketKey()==='US'?US_CATALOG:HK_CATALOG;
+      if(STOCKS_CATALOG!==catalog){STOCKS_CATALOG=catalog;loadCachedPrices();}
+      document.getElementById('nav-market-btn').textContent=marketKey()==='US'?L('🇺🇸 US Market (12)','🇺🇸 美股 (12)'):L('🇭🇰 HK Market (10)','🇭🇰 港股 (10)');
+      document.querySelectorAll('[data-i18n="tradeAmountLabel"]').forEach(e=>e.textContent=L('Trade amount','交易金額')+' ('+cashPrefix()+')');
+      document.querySelectorAll('#stock-modal button[onclick^="setTradeAmount("]').forEach(e=>{const m=e.getAttribute('onclick').match(/\((\d+)\)/);if(m)e.textContent=cashPrefix()+Number(m[1]).toLocaleString('en-US');});
+      document.querySelector('#trade-hkd-input').previousElementSibling.textContent=cashPrefix();
     }
 
     async function initFirebase() {
@@ -1016,7 +1062,9 @@
         const app = initializeApp(MY_FIREBASE_CONFIG);
         const auth = getAuth(app);
         db = getFirestore(app);
-        await signInAnonymously(auth);
+        try { await setPersistence(auth,browserLocalPersistence); } catch {}
+        await new Promise(resolve=>{const off=onAuthStateChanged(auth,()=>{off();resolve();},resolve);});
+        if(!auth.currentUser) await signInAnonymously(auth);
         isCloudConnected = true;
         updateSyncStatus(true);
       } catch (err) {
@@ -1058,7 +1106,7 @@
     }
 
     async function fetchSingleYahooChart(ticker) {
-      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=14d&interval=1d`;
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=1mo&interval=1d`;
       
       try {
         const json = await fetchWithTimeout(PROXY_URL + encodeURIComponent(targetUrl), 5500);
@@ -1071,16 +1119,15 @@
           .filter(v => typeof v === 'number' && !Number.isNaN(v) && v > 0)
           .map(v => Number(v.toFixed(2)));
 
-        const currentPrice = Number((meta.regularMarketPrice || validCloses[validCloses.length - 1] || 0).toFixed(2));
+        const currentPrice = Number((meta.regularMarketPrice || 0).toFixed(2));
         if (!currentPrice || currentPrice <= 0) return null;
 
-        const history14 = validCloses.slice(-14);
+        const history14 = validCloses.slice(-31);
         if (history14.length === 0) history14.push(currentPrice);
         // Ensure latest point reflects regularMarketPrice
         history14[history14.length - 1] = currentPrice;
 
         const prevClose = Number((
-          meta.chartPreviousClose ||
           meta.previousClose ||
           (history14.length >= 2 ? history14[history14.length - 2] : currentPrice)
         ).toFixed(2));
@@ -1089,102 +1136,91 @@
           price: currentPrice,
           prevClose,
           history: history14,
-          isLive: true
+          isLive: true,
+          quoteAt: Number(meta.regularMarketTime || 0)*1000 || null,
+          source: "Yahoo Finance",
+          historyDay: []
         };
       } catch (err) {
         return null;
       }
     }
 
-    window.refreshLiveMarketQuotes = async function(userTriggered = false) {
-      const refreshIcon = document.getElementById('refresh-icon');
-      const refreshBtn = document.getElementById('refresh-quotes-btn');
-      if (refreshIcon) refreshIcon.classList.add('animate-spin');
-      if (refreshBtn) refreshBtn.disabled = true;
-
-      let liveSuccessCount = 0;
-      const delay = (ms) => new Promise(res => setTimeout(res, ms));
-
-      // Stagger requests sequentially with 150ms delay to avoid rate limiting
-      for (let i = 0; i < STOCKS_CATALOG.length; i++) {
-        const s = STOCKS_CATALOG[i];
-        if (i > 0) await delay(150);
-        
-        const quote = await fetchSingleYahooChart(s.ticker);
-        if (quote) {
-          liveMarketState[s.ticker] = quote;
-          liveSuccessCount++;
+    window.refreshLiveMarketQuotes = function(userTriggered=false) {
+      if(refreshPromise){if(refreshMarket===marketKey())return refreshPromise;return refreshPromise.then(()=>refreshLiveMarketQuotes(userTriggered));}
+      refreshMarket=marketKey();
+      const market=marketKey(); const catalog=STOCKS_CATALOG; const btn=document.getElementById('refresh-quotes-btn'); const icon=document.getElementById('refresh-icon');
+      if(btn)btn.disabled=true; if(icon)icon.classList.add('animate-spin');
+      refreshPromise=(async()=>{
+        let success=0; let retryAt=0; let sharedOk=false;
+        if(sharedBase()) try {
+          const payload=await fetchWithTimeout(`${sharedBase()}/api/quotes?market=${market}&manual=${userTriggered?'1':'0'}`,12000);
+          if(market!==marketKey())return;
+          for(const [ticker,q] of Object.entries(payload.quotes||{}))if(catalog.some(s=>s.ticker===ticker)&&q.quoteAt&&q.price>0){liveMarketState[ticker]=q;success++;}
+          sharedOk=Boolean(payload.configured);retryAt=Number(payload.retryAt||0);
+          feedLastUpdated=payload.updatedAt||feedLastUpdated;
+          feedStatusMode=payload.status||'cached';
+        } catch {}
+        if(!sharedOk && market==='HK'){
+          // Existing integration remains available while the optional shared Worker is staged.
+          for(let i=0;i<catalog.length;i+=3){
+            const batch=await Promise.all(catalog.slice(i,i+3).map(async s=>[s.ticker,await fetchSingleYahooChart(s.ticker)]));
+            if(market!==marketKey())return;
+            for(const [ticker,q] of batch)if(q?.quoteAt){const old=liveMarketState[ticker];if(!old||q.quoteAt>=old.quoteAt){const localDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));const dayHistory=old?.quoteAt&&localDay(old.quoteAt)===localDay(q.quoteAt)?[...(old.historyDay||[])]:[];if(old?.quoteAt!==q.quoteAt||!dayHistory.length)dayHistory.push(q.price);liveMarketState[ticker]={...q,historyDay:dayHistory.slice(-100)};}success++;}
+          }
+          if(success)feedLastUpdated=Date.now();
+          feedStatusMode=success===catalog.length?'updated':success?'partial':'cached';
         }
-      }
-
-      if (liveSuccessCount > 0) {
-        feedStatusMode = 'live';
-        feedLastUpdated = Date.now();
-        try {
-          localStorage.setItem(PRICE_CACHE_KEY, JSON.stringify({
-            quotes: liveMarketState,
-            updatedAt: feedLastUpdated
-          }));
-        } catch (e) {}
-        if (userTriggered) {
-          showToast(
-            currentLang === 'zh'
-              ? `已更新 ${liveSuccessCount}/10 隻港股最新報價！`
-              : `Updated ${liveSuccessCount}/10 live HKEX quotes!`,
-            "success"
-          );
-        }
-      } else {
-        feedStatusMode = 'cached';
-        if (userTriggered) {
-          showToast(
-            currentLang === 'zh'
-              ? "目前使用快取港股價格，稍後可再試更新"
-              : "Using cached HKEX market prices (proxy busy).",
-            "info"
-          );
-        }
-      }
-
-      if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-      if (refreshBtn) refreshBtn.disabled = false;
-      updateFeedStatusBar();
-      if (sessionData) renderDashboard();
+        if(market!==marketKey())return;
+        try{localStorage.setItem(PRICE_CACHE_KEY+'_'+market,JSON.stringify({quotes:liveMarketState,updatedAt:feedLastUpdated}));}catch{}
+        if(retryAt){clearTimeout(quoteRetryTimer);quoteRetryTimer=setTimeout(()=>{if(market===marketKey()&&currentSessionCode)refreshLiveMarketQuotes(false);},Math.max(1500,retryAt-Date.now()+500));}
+        if(userTriggered)showToast(retryAt?L('Refresh queued — remaining quotes arrive next minute.','報價更新中，餘下報價將於下一分鐘更新。'):success?L('Market prices checked.','已檢查最新報價。'):L('No new quotes available yet.','暫無新報價。'),success?'success':'info');
+        updateFeedStatusBar();if(sessionData)renderDashboard();
+      })().finally(()=>{refreshPromise=null;if(btn)btn.disabled=false;if(icon)icon.classList.remove('animate-spin');});
+      return refreshPromise;
     };
+    function marketOpenNow() {
+      const zone=marketKey()==='US'?'America/New_York':'Asia/Hong_Kong';
+      const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts().map(p=>[p.type,p.value]));
+      if(['Sat','Sun'].includes(parts.weekday))return false;
+      const m=Number(parts.hour)*60+Number(parts.minute);
+      return marketKey()==='US'?m>=570&&m<960:(m>=570&&m<720)||(m>=780&&m<970);
+    }
+    function schedulePriceRefresh(){clearInterval(quoteTimer);quoteTimer=setInterval(()=>{if(currentSessionCode && !document.hidden && marketOpenNow())refreshLiveMarketQuotes(false);},15*60*1000);}
+    let lastForegroundRefresh=0;
+    function foregroundRefresh(){if(!currentSessionCode||document.hidden||Date.now()-lastForegroundRefresh<60000)return;lastForegroundRefresh=Date.now();renderDashboard();if(!feedLastUpdated||Date.now()-feedLastUpdated>15*60000)refreshLiveMarketQuotes(false);}
+    window.addEventListener('online',foregroundRefresh);window.addEventListener('pageshow',foregroundRefresh);document.addEventListener('visibilitychange',foregroundRefresh);
+    let pullStart=null,pullDistance=0;
+    document.addEventListener('touchstart',e=>{if(currentSessionCode&&!isAnyModalOpen()&&window.scrollY<=1&&e.touches.length===1&&e.touches[0].clientX>20&&e.touches[0].clientX<window.innerWidth-20){pullStart=e.touches[0].clientY;pullDistance=0;}else pullStart=null;},{passive:true});
+    document.addEventListener('touchmove',e=>{if(pullStart===null)return;pullDistance=e.touches[0].clientY-pullStart;const el=document.getElementById('pull-status');if(pullDistance>22){el.classList.remove('hidden');el.textContent=pullDistance>75?L('Release to refresh','放手更新'):L('Pull to refresh','下拉更新');}if(pullDistance<0)el.classList.add('hidden');},{passive:true});
+    document.addEventListener('touchend',()=>{const el=document.getElementById('pull-status');if(pullStart!==null&&pullDistance>75){el.textContent=L('Checking prices…','正在更新報價…');refreshLiveMarketQuotes(true).finally(()=>el.classList.add('hidden'));}else el.classList.add('hidden');pullStart=null;},{passive:true});
+    document.addEventListener('touchcancel',()=>{pullStart=null;document.getElementById('pull-status').classList.add('hidden');},{passive:true});
 
     function updateFeedStatusBar() {
-      const dot = document.getElementById('feed-status-dot');
-      const label = document.getElementById('feed-status-label');
-      const timeEl = document.getElementById('feed-updated-time');
-      if (!dot || !label) return;
-
-      if (feedStatusMode === 'live') {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
-        label.textContent = currentLang === 'zh' ? "港交所即時報價 • 延遲約15分鐘" : "Live HKEX Market Feed • Delayed";
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-500 shrink-0";
-        label.textContent = currentLang === 'zh' ? "快取港股市場報價" : "Cached Market Prices";
-      }
-
-      if (feedLastUpdated) {
-        const t = new Date(feedLastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        timeEl.textContent = `(${t})`;
-      } else {
-        timeEl.textContent = "";
-      }
+      const dot=document.getElementById('feed-status-dot'), label=document.getElementById('feed-status-label'), timeEl=document.getElementById('feed-updated-time');if(!dot||!label||!timeEl)return;
+      const count=STOCKS_CATALOG.filter(s=>liveMarketState[s.ticker]?.quoteAt).length;
+      const name=marketKey()==='US'?'US':'HK';
+      const status=feedStatusMode==='updated'?L('Prices checked','已檢查報價'):feedStatusMode==='pending'?L('Updating','更新中'):feedStatusMode==='partial'?L('Partial update','部分更新'):L('Last known prices','上次報價');
+      dot.className='w-2 h-2 rounded-full shrink-0 '+(count===STOCKS_CATALOG.length&&feedStatusMode==='updated'?'bg-emerald-500':'bg-amber-500');
+      label.textContent=count?`${name} · ${status} (${count}/${STOCKS_CATALOG.length})`:`${name} · ${L('Quotes unavailable','暫無報價')}`;
+      timeEl.textContent=feedLastUpdated?new Date(feedLastUpdated).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+    }
+    function parseDateMs(v){if(typeof v==='object'&&v){if(typeof v.toMillis==='function')return v.toMillis();if(v.seconds)return Number(v.seconds)*1000;}if(typeof v==='string'&&!/^\d+$/.test(v))return Date.parse(v);const n=Number(v);return Number.isFinite(n)&&n>0?(n<1e12&&n>1e9?n*1000:n):0;}
+    function repairRound(sess,backup){
+      if(!sess)return null;const n=parseDateMs(sess.roundStartDate)||parseDateMs(sess.createdAt)||parseDateMs(backup?.roundStartDate)||parseDateMs(backup?.createdAt);
+      if(n)return {...sess,roundStartDate:n,roundId:sess.roundId||String(n),market:sess.market==='US'?'US':'HK'};
+      const estimate=parseDateMs(sess.updatedAt)||parseDateMs(backup?.updatedAt)||Date.now();
+      return {...sess,roundStartDate:estimate,roundId:sess.roundId||String(estimate),roundStartEstimated:true,market:sess.market==='US'?'US':'HK'};
     }
 
-    // ---------------------------------------------------------
-    // 6. REAL WALL-CLOCK CALENDAR ROUND TIMER
-    // ---------------------------------------------------------
     function computeRoundCalendar(sess) {
       const totalDays = Math.max(1, Number(sess?.totalDays || 30));
-      const startMs = Number(sess?.roundStartDate || sess?.createdAt || Date.now());
-      const endMs = startMs + totalDays * MS_PER_DAY;
+      const startMs = parseDateMs(sess?.roundStartDate) || parseDateMs(sess?.createdAt) || parseDateMs(sess?.updatedAt) || 0;
+      const endMs = startMs ? startMs + totalDays * MS_PER_DAY : Infinity;
       const now = Date.now();
-      const elapsedMs = Math.max(0, now - startMs);
+      const elapsedMs = startMs ? Math.max(0, now - startMs) : 0;
       const currentDay = Math.min(totalDays, Math.max(1, Math.floor(elapsedMs / MS_PER_DAY) + 1));
-      const remainingMs = Math.max(0, endMs - now);
+      const remainingMs = startMs ? Math.max(0, endMs - now) : totalDays * MS_PER_DAY;
       const isExpired = now >= endMs;
       const isEnded = Boolean(sess?.roundEnded) || isExpired;
 
@@ -1222,7 +1258,7 @@
     }
 
     function formatHKD(num) {
-      return "HK$" + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return num===null||!Number.isFinite(Number(num))?"—":cashPrefix() + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function showToast(msg, type = 'info') {
@@ -1237,14 +1273,14 @@
     }
 
     function isAnyModalOpen() {
-      return ['stock-modal', 'sunday-modal', 'admin-modal', 'bonus-alert-modal', 'leave-confirm-modal']
+      return ['stock-modal', 'sunday-modal', 'admin-modal', 'bonus-alert-modal', 'leave-confirm-modal','avatar-modal']
         .some(id => !document.getElementById(id).classList.contains('hidden'));
     }
 
     function closeAllModalsSilently() {
       closeStockModal(true);
       closeSundayRoundupModal(true);
-      closeAdminModal(true);
+      closeAdminModal(true);closeAvatarPicker();
       document.getElementById('bonus-alert-modal').classList.add('hidden');
       document.getElementById('bonus-alert-modal').classList.remove('flex');
       document.getElementById('leave-confirm-modal').classList.add('hidden');
@@ -1252,25 +1288,10 @@
     }
 
     function pushModalHistoryState(name) {
-      try {
-        window.history.pushState({ hkjmModal: name, session: currentSessionCode }, '');
-      } catch (e) {}
+      try{if(window.history.state?.hkjmModal!==name)window.history.pushState({hkjmModal:name,session:currentSessionCode},'');}catch{}
     }
-
-    // Intercept phone/browser Back button so modals close cleanly and game never accidentally exits
-    window.addEventListener('popstate', () => {
-      if (isAnyModalOpen()) {
-        closeAllModalsSilently();
-        if (currentSessionCode) {
-          try { window.history.pushState({ hkjmActiveGame: true }, ''); } catch (e) {}
-        }
-        return;
-      }
-      if (currentSessionCode && !document.getElementById('app-screen').classList.contains('hidden')) {
-        try { window.history.pushState({ hkjmActiveGame: true }, ''); } catch (e) {}
-        requestLeaveSession();
-      }
-    });
+    // Android browser Back and iOS Safari gestures close open overlays; never trap the user in a game.
+    window.addEventListener('popstate',()=>{if(isAnyModalOpen())closeAllModalsSilently();});
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && isAnyModalOpen()) {
@@ -1282,21 +1303,13 @@
     // 8. LOBBY & FIRESTORE SESSION / PLAYERS SUBCOLLECTION SYNC
     // ---------------------------------------------------------
     function renderAvatarGrid() {
-      const grid = document.getElementById('avatar-grid');
-      grid.innerHTML = GIANT_AVATARS.map(av => `
-        <button type="button" onclick="selectAvatar('${av}')"
-          class="text-3xl sm:text-4xl py-2.5 rounded-2xl border-2 transition flex items-center justify-center ${
-            selectedAvatar === av ? 'bg-indigo-50 border-indigo-500 scale-105 shadow-2xs' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-          }">
-          ${av}
-        </button>
-      `).join('');
+      const grid=document.getElementById('avatar-grid');
+      grid.innerHTML=GIANT_AVATARS.map((av,i)=>`<button type="button" aria-label="Character ${i+1}" onclick="selectAvatar('${av}')" class="avatar-tile rounded-xl border-2 ${selectedAvatar===av?'border-indigo-600 bg-indigo-100':'border-transparent bg-slate-50'}">${avatarMarkup(av)}</button>`).join('');
     }
-
-    window.selectAvatar = function(av) {
-      selectedAvatar = av;
-      renderAvatarGrid();
-    };
+    window.selectAvatar=av=>{selectedAvatar=av;renderAvatarGrid();};
+    window.openAvatarPicker=()=>{const modal=document.getElementById('avatar-modal');document.getElementById('avatar-modal-title').textContent=L('Choose your character','選擇你的角色');document.getElementById('avatar-edit-grid').innerHTML=GIANT_AVATARS.map((av,i)=>`<button aria-label="Character ${i+1}" onclick="saveAvatar('${av}')" class="avatar-tile rounded-xl border ${playersMap[currentPlayerId]?.avatar===av?'border-indigo-600':'border-transparent'}">${avatarMarkup(av)}</button>`).join('');modal.classList.remove('hidden');modal.classList.add('flex');};
+    window.closeAvatarPicker=()=>{const el=document.getElementById('avatar-modal');el.classList.add('hidden');el.classList.remove('flex');};
+    window.saveAvatar=async av=>{const me=playersMap[currentPlayerId];if(!me||!GIANT_AVATARS.includes(av))return;try{if(isCloudConnected&&db)await updateDoc(doc(db,"hk_junior_sessions",currentSessionCode,"players",me.id),{avatar:av});me.avatar=av;saveLocalBackup(currentSessionCode,sessionData,playersMap);closeAvatarPicker();renderDashboard();}catch{showToast(L("Avatar could not be saved","未能儲存角色"),"error");}};
 
     window.switchLobbyTab = function(tab) {
       const isJoin = tab === 'join';
@@ -1383,6 +1396,9 @@
         startingCash,
         totalDays,
         roundStartDate: now,
+        createdAt: now,
+        roundId: String(now),
+        market: "HK",
         roundEnded: false,
         winnerText: "",
         pinSalt: salt,
@@ -1395,7 +1411,7 @@
 
       let firstPlayerId = null;
       if (parentName) {
-        firstPlayerId = "p_" + parentName.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, '') + "_" + now.toString(36).slice(-3);
+        firstPlayerId = "player_" + encodeURIComponent(parentName.toLowerCase().replace(/\s+/g,"_")).replace(/%/g, "");
         const parentPlayer = {
           id: firstPlayerId,
           name: parentName,
@@ -1451,9 +1467,8 @@
       if (!loadedSession && localBackup?.session) {
         loadedSession = localBackup.session;
       }
-      if (localBackup?.players) {
-        loadedPlayers = { ...localBackup.players };
-      }
+      if (localBackup?.players) loadedPlayers = { ...localBackup.players };
+      loadedSession=repairRound(loadedSession,localBackup?.session);
 
       if (!loadedSession) {
         btn.disabled = false;
@@ -1465,51 +1480,35 @@
       playersMap = loadedPlayers;
 
       // Deterministic player ID by normalized name so kids resume their exact profile across devices
-      const normalizedKey = name.toLowerCase().replace(/\s+/g, '_');
-      const pid = "player_" + encodeURIComponent(normalizedKey).replace(/%/g, '');
-
-      let existingPlayer = playersMap[pid];
-      if (!existingPlayer && isCloudConnected && db) {
-        try {
-          const pSnap = await getDoc(doc(db, "hk_junior_sessions", code, "players", pid));
-          if (pSnap.exists()) existingPlayer = pSnap.data();
-        } catch (e) {}
+      const normalizedKey=name.toLowerCase().replace(/\s+/g,'_');
+      let pid='player_'+encodeURIComponent(normalizedKey).replace(/%/g,'');
+      let existingPlayer=null,cloudLookup=false;
+      if(isCloudConnected&&db){
+        try{const all=await getDocs(collection(db,'hk_junior_sessions',code,'players'));const fresh={};all.forEach(d=>fresh[d.id]=d.data());playersMap=fresh;cloudLookup=true;
+          existingPlayer=fresh[pid]||Object.values(fresh).find(p=>p.name?.trim().toLowerCase().replace(/\s+/g,'_')===normalizedKey);
+          if(existingPlayer)pid=existingPlayer.id;
+        }catch{}
       }
+      if(!cloudLookup){existingPlayer=playersMap[pid]||Object.values(playersMap).find(p=>p.name?.trim().toLowerCase().replace(/\s+/g,'_')===normalizedKey);if(existingPlayer)pid=existingPlayer.id;}
+      if(!existingPlayer){existingPlayer={id:pid,name,avatar:selectedAvatar,cash:loadedSession.startingCash||5000,holdings:{},lastBonusNote:null,netContributions:0};await persistPlayerDoc(code,existingPlayer);}
+      else{playersMap[pid]=existingPlayer;setTimeout(()=>showToast(L(`Welcome back, ${name}!`,`歡迎回來，${name}！`),'success'),300);}
 
-      if (!existingPlayer) {
-        existingPlayer = {
-          id: pid,
-          name,
-          avatar: selectedAvatar,
-          cash: loadedSession.startingCash || 5000,
-          holdings: {},
-          lastBonusNote: null
-        };
-      } else {
-        existingPlayer.name = name;
-        existingPlayer.avatar = selectedAvatar;
-        // Notify player they successfully restored their cross-device profile
-        setTimeout(() => {
-            showToast(currentLang === 'zh' ? `歡迎回來，${name}！你的資產已還原。` : `Welcome back, ${name}! Profile restored.`, "success");
-        }, 1000);
-      }
-
-      await persistPlayerDoc(code, existingPlayer);
-      btn.disabled = false;
+    btn.disabled = false;
       enterGameSession(code, pid, loadedSession, playersMap);
     };
 
     function enterGameSession(code, playerId, initialSession, initialPlayers) {
       currentSessionCode = code;
       currentPlayerId = playerId;
-      sessionData = initialSession;
-      playersMap = initialPlayers || {};
+      sessionData = repairRound(initialSession,loadLocalBackup(code)?.session);
+      useMarket();
+      playersMap = initialPlayers || {};playersReady=!isCloudConnected;
 
-      localStorage.setItem(RECENT_SESSION_KEY, JSON.stringify({ code, playerId }));
+      try{localStorage.setItem(RECENT_SESSION_KEY,JSON.stringify({code,playerId}));}catch{}
       const url = new URL(window.location.href);
       url.searchParams.set('session', code);
       window.history.replaceState({ hkjmActiveGame: true }, '', url);
-      try { window.history.pushState({ hkjmActiveGame: true }, ''); } catch (e) {}
+      // No artificial history entry: iOS swipe-back and explicit controls work independently.
 
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
@@ -1520,18 +1519,21 @@
       if (isCloudConnected && db) {
         unsubscribeSession = onSnapshot(doc(db, "hk_junior_sessions", code), (snap) => {
           if (snap.exists()) {
-            sessionData = snap.data();
+            const incoming=snap.data(); const previousMarket=marketKey();
+            sessionData=repairRound(incoming,sessionData);
+            if(!incoming.roundStartDate || !incoming.roundId) {updateDoc(doc(db,"hk_junior_sessions",code),{roundStartDate:sessionData.roundStartDate,roundId:sessionData.roundId,market:sessionData.market,roundStartEstimated:!!sessionData.roundStartEstimated}).catch(()=>{});}
+            useMarket();if(previousMarket!==marketKey())refreshLiveMarketQuotes(false);
             saveLocalBackup(code, sessionData, playersMap);
             renderDashboard();
           }
         });
 
-        unsubscribePlayers = onSnapshot(collection(db, "hk_junior_sessions", code, "players"), (querySnap) => {
+        unsubscribePlayers = onSnapshot(collection(db, "hk_junior_sessions", code, "players"), {includeMetadataChanges:true}, (querySnap) => {
           const updated = {};
           querySnap.forEach((docSnap) => {
             updated[docSnap.id] = docSnap.data();
           });
-          playersMap = updated;
+          playersMap = updated;playersReady=!querySnap.metadata.fromCache;
           saveLocalBackup(code, sessionData, playersMap);
           renderDashboard();
         });
@@ -1542,8 +1544,9 @@
         if (sessionData) renderDashboard();
       }, 60000);
 
+      saveLocalBackup(code,sessionData,playersMap);
       updateFeedStatusBar();
-      renderDashboard();
+      renderDashboard();schedulePriceRefresh();refreshLiveMarketQuotes(false);
     }
 
     window.requestLeaveSession = function() {
@@ -1561,6 +1564,7 @@
       if (unsubscribeSession) unsubscribeSession();
       if (unsubscribePlayers) unsubscribePlayers();
       if (roundClockInterval) clearInterval(roundClockInterval);
+      clearInterval(quoteTimer);clearTimeout(quoteRetryTimer);
       localStorage.removeItem(RECENT_SESSION_KEY);
       currentSessionCode = null;
       currentPlayerId = null;
@@ -1580,8 +1584,8 @@
           const box = document.getElementById('recent-session-box');
           const btn = document.getElementById('resume-recent-btn');
           btn.textContent = currentLang === 'zh'
-            ? `⚡ 快速返回：${p.avatar} ${p.name} (房間 ${code})`
-            : `⚡ Quick Resume: ${p.avatar} ${p.name} (Session ${code})`;
+            ? `⚡ 快速返回：${p.name} (房間 ${code})`
+            : `⚡ Quick Resume: ${p.name} (Session ${code})`;
           box.classList.remove('hidden');
         }
       } catch (e) {}
@@ -1602,9 +1606,8 @@
         } catch (e) {}
       }
 
-      if (sess && pl[playerId]) {
-        enterGameSession(code, playerId, sess, pl);
-      }
+      if (isCloudConnected&&db)try{const p=await getDoc(doc(db,"hk_junior_sessions",code,"players",playerId));if(p.exists())pl[playerId]=p.data();else delete pl[playerId];}catch{}
+      if(sess&&pl[playerId])enterGameSession(code,playerId,sess,pl);
     };
 
     window.copyInviteLink = function() {
@@ -1631,24 +1634,23 @@
     // ---------------------------------------------------------
     // 9. DASHBOARD RENDERING (PORTFOLIO, MARKET, LEADERBOARD)
     // ---------------------------------------------------------
-    function getStockPrice(ticker) {
-      if (liveMarketState[ticker]?.price) return liveMarketState[ticker].price;
-      const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
-      return s ? s.basePrice : 10;
-    }
+    function getStockPrice(ticker) {const q=liveMarketState[ticker];return q?.quoteAt&&Number.isFinite(q.price)&&q.price>0?q.price:null;}
+    function hasUsableQuote(ticker){const q=liveMarketState[ticker];return getStockPrice(ticker)!==null&&q.quoteAt>0&&Date.now()-q.quoteAt<7*86400000&&(!marketOpenNow()||Date.now()-q.quoteAt<45*60000);}
+    function quoteDisplay(ticker){const q=liveMarketState[ticker];return q?.quoteAt?new Date(q.quoteAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):L('No verified data','無可用報價');}
 
     function computePlayerMetrics(player) {
-      let stocksVal = 0;
+      let stocksVal = 0; let incomplete=false;
       const holdings = player.holdings || {};
       Object.entries(holdings).forEach(([ticker, shares]) => {
-        stocksVal += Number(shares || 0) * getStockPrice(ticker);
+        if(Number(shares)>0){const price=getStockPrice(ticker);if(price===null)incomplete=true;else stocksVal+=Number(shares)*price;}
       });
       const cash = Number(player.cash || 0);
       const netWorth = cash + stocksVal;
       const startCash = Number(sessionData?.startingCash || 5000);
-      const pnl = netWorth - startCash;
+      const contributed=Number(player.netContributions||0);
+      const pnl = netWorth - startCash - contributed;
       const pnlPct = startCash > 0 ? (pnl / startCash) * 100 : 0;
-      return { cash, stocksVal, netWorth, pnl, pnlPct };
+      return { cash, stocksVal, netWorth, pnl, pnlPct, incomplete };
     }
 
     function renderDashboard() {
@@ -1656,7 +1658,7 @@
       const me = playersMap[currentPlayerId];
       if (!me) return;
 
-      const cal = computeRoundCalendar(sessionData);
+      useMarket();const cal = computeRoundCalendar(sessionData);
 
       // Check for unread Parent Bonus Note
       if (me.lastBonusNote && me.lastBonusNote.id !== me._seenBonusId) {
@@ -1668,7 +1670,7 @@
       }
 
       // Header Info & Real-Time Wall-Clock Day
-      document.getElementById('header-avatar').textContent = me.avatar || "🐼";
+      document.getElementById('header-avatar').innerHTML = avatarMarkup(me.avatar);
       document.getElementById('header-player-name').textContent = me.name;
       document.getElementById('header-session-code').textContent = sessionData.code;
       document.getElementById('header-day-pill').textContent = currentLang === 'zh'
@@ -1684,12 +1686,13 @@
           : `${cal.remDays}d ${cal.remHours}h left`;
       }
 
+      if(cal.isExpired&&!sessionData.roundEnded&&playersReady)finalizeRound(false);
       // Round Ended Banner (Automatic upon 30-day expiration or manual Parent end)
       const endedBanner = document.getElementById('round-ended-banner');
       if (cal.isEnded) {
         endedBanner.classList.remove('hidden');
         if (sessionData.winnerText) {
-          document.getElementById('round-winner-headline').textContent = sessionData.winnerText;
+          document.getElementById('round-winner-headline').textContent = sessionData.winnerText+(sessionData.finalValuationAt?` · ${L("valued","估值於")} ${new Date(sessionData.finalValuationAt).toLocaleDateString()}`:" ");
         } else {
           const ranked = Object.values(playersMap).map(p => ({
             ...p,
@@ -1705,15 +1708,17 @@
       }
 
       // Portfolio Metrics
-      const m = computePlayerMetrics(me);
-      document.getElementById('stat-net-worth').textContent = formatHKD(m.netWorth);
+      const m = sessionData.roundEnded&&sessionData.finalStandings?.find(p=>p.id===me.id)?.metrics || computePlayerMetrics(me);
+      document.getElementById('stat-net-worth').textContent = m.incomplete?L('Awaiting prices','等待報價'):formatHKD(m.netWorth);
       document.getElementById('stat-cash').textContent = formatHKD(m.cash);
-      document.getElementById('stat-stocks-val').textContent = formatHKD(m.stocksVal);
+      document.getElementById('stat-stocks-val').textContent = m.incomplete?'—':formatHKD(m.stocksVal);
       const sign = m.pnl >= 0 ? "+" : "";
-      document.getElementById('stat-pnl-badge').textContent = `${sign}${formatHKD(m.pnl)} (${sign}${m.pnlPct.toFixed(1)}%)`;
+      document.getElementById('stat-pnl-badge').textContent = m.incomplete?L('Valuation pending','估值待定'):`${sign}${formatHKD(m.pnl)} (${sign}${m.pnlPct.toFixed(1)}%)`;
 
       renderMarketGrid(me);
       renderPortfolioList(me);
+      document.getElementById('trade-history-title').textContent=L('Recent trades','最近交易');
+      document.getElementById('trade-history').innerHTML=(me.tradeHistory||[]).slice(-15).reverse().map(t=>`<div class="flex justify-between gap-2 text-xs font-bold border-t border-slate-100 py-2"><span><span class="${t.side==='BUY'?'text-emerald-700':'text-rose-700'}">${t.side==='BUY'?L('Bought','買入'):L('Sold','賣出')}</span> ${safeText(t.ticker)} · ${Number(t.shares).toFixed(3)} ${L('shares','股')}</span><span>${formatHKD(t.value)}<br><span class="text-slate-400 text-[10px]">${new Date(t.at).toLocaleDateString()}</span></span></div>`).join('')||`<p class="text-xs text-slate-500">${L('New trades will appear here.','新交易將顯示在這裡。')}</p>`;
       renderLeaderboard();
       if (adminUnlocked) renderAdminPanelContent();
     }
@@ -1724,7 +1729,8 @@
       const me = playersMap[currentPlayerId];
       if (me) {
         me.lastBonusNote = null;
-        await persistPlayerDoc(currentSessionCode, me);
+        if(isCloudConnected&&db)try{await updateDoc(doc(db,"hk_junior_sessions",currentSessionCode,"players",me.id),{lastBonusNote:null});}catch{}
+        saveLocalBackup(currentSessionCode,sessionData,playersMap);
       }
     };
 
@@ -1756,7 +1762,7 @@
     function renderMarketGrid(me) {
       const container = document.getElementById('stock-list-container');
       container.innerHTML = STOCKS_CATALOG.map(s => {
-        const mkt = liveMarketState[s.ticker] || { price: s.basePrice, prevClose: s.basePrice, history: [s.basePrice] };
+        const mkt = liveMarketState[s.ticker] || { price: null, prevClose: null, history: [] };
         const diffPct = mkt.prevClose > 0 ? ((mkt.price - mkt.prevClose) / mkt.prevClose) * 100 : 0;
         const isUp = diffPct >= 0;
         const ownedShares = me.holdings?.[s.ticker] || 0;
@@ -1775,18 +1781,18 @@
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="font-black text-base text-slate-900">HK$${mkt.price.toFixed(2)}</div>
+                <div class="font-black text-base text-slate-900">${formatHKD(mkt.price)}</div>
                 <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-black ${
                   isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
                 }">
-                  ${isUp ? '▲' : '▼'} ${Math.abs(diffPct).toFixed(1)}%
+                  ${mkt.price===null?'—':(isUp?'▲':'▼')+' '+Math.abs(diffPct).toFixed(1)+'%'}
                 </span>
               </div>
             </div>
 
             <div class="flex items-center justify-between gap-2">
               <p class="text-xs font-bold text-slate-500 line-clamp-1">${displayDesc}</p>
-              ${buildMiniSparklineSvg(mkt.history, isUp)}
+              <span class="text-[10px] font-bold text-slate-400">${quoteDisplay(s.ticker)}</span>
             </div>
 
             <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] font-extrabold">
@@ -1811,16 +1817,16 @@
           <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 space-y-2">
             <div class="text-5xl">🌱</div>
             <h4 class="font-black text-base text-slate-800">${currentLang === 'zh' ? '你還沒有買入任何股票' : 'Your portfolio is empty!'}</h4>
-            <p class="text-xs font-bold text-slate-500">${currentLang === 'zh' ? '前往「港股市場」挑選你喜歡的品牌吧！' : 'Tap HK Market to buy shares in brands you know.'}</p>
+            <p class="text-xs font-bold text-slate-500">${currentLang === 'zh' ? '前往「港股市場」挑選你喜歡的品牌吧！' : 'Tap Market to buy shares in brands you know.'}</p>
           </div>
         `;
         return;
       }
 
       container.innerHTML = entries.map(([ticker, shares]) => {
-        const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
+        const s = ALL_STOCKS.find(item => item.ticker === ticker)||{ticker,nameEn:ticker,nameZh:ticker,icon:"?"};
         const price = getStockPrice(ticker);
-        const val = shares * price;
+        const val = price===null?null:shares*price;
         const displayName = currentLang === 'zh' ? s.nameZh : s.nameEn;
 
         return `
@@ -1830,7 +1836,7 @@
               <div class="text-3xl w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">${s.icon}</div>
               <div>
                 <div class="font-black text-base text-slate-900">${displayName}</div>
-                <div class="text-xs font-bold text-slate-500">${shares.toFixed(3)} shares @ HK$${price.toFixed(2)}</div>
+                <div class="text-xs font-bold text-slate-500">${shares.toFixed(3)} shares @ ${formatHKD(price)}</div>
               </div>
             </div>
             <div class="text-right">
@@ -1846,8 +1852,8 @@
       const container = document.getElementById('leaderboard-container');
       const allPlayers = Object.values(playersMap).map(p => ({
         ...p,
-        metrics: computePlayerMetrics(p)
-      })).sort((a, b) => b.metrics.netWorth - a.metrics.netWorth);
+        metrics: sessionData.roundEnded&&sessionData.finalStandings?.find(f=>f.id===p.id)?.metrics || computePlayerMetrics(p)
+      })).sort((a,b)=>Number(a.metrics.incomplete)-Number(b.metrics.incomplete)||b.metrics.netWorth-a.metrics.netWorth);
 
       const medals = ["🥇", "🥈", "🥉"];
 
@@ -1863,10 +1869,10 @@
           <div class="bg-white rounded-3xl p-4 border-2 ${isMe ? 'border-indigo-500 shadow-md' : 'border-slate-100 shadow-2xs'} flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 text-center font-black text-xl shrink-0">${medals[idx] || `#${idx + 1}`}</div>
-              <div class="text-3xl w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0">${p.avatar || '🐼'}</div>
+              <div class="text-3xl w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0">${avatarMarkup(p.avatar)}</div>
               <div class="min-w-0">
                 <div class="font-black text-base text-slate-900 truncate">
-                  ${p.name} ${isMe ? '<span class="text-xs text-indigo-600">(You)</span>' : ''}
+                  ${safeText(p.name)} ${isMe ? '<span class="text-xs text-indigo-600">(You)</span>' : ''}
                 </div>
                 <div class="text-xs font-bold text-slate-500 truncate">
                   ${heldTickers || (currentLang === 'zh' ? '尚未持股' : '100% Cash')}
@@ -1874,9 +1880,9 @@
               </div>
             </div>
             <div class="text-right shrink-0">
-              <div class="font-black text-base text-slate-900">${formatHKD(p.metrics.netWorth)}</div>
+              <div class="font-black text-base text-slate-900">${p.metrics.incomplete?"—":formatHKD(p.metrics.netWorth)}</div>
               <div class="text-xs font-black ${p.metrics.pnl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                ${sign}${p.metrics.pnlPct.toFixed(1)}%
+                ${p.metrics.incomplete?"—":sign+p.metrics.pnlPct.toFixed(1)+"%"}
               </div>
             </div>
           </div>
@@ -1891,28 +1897,29 @@
       const wasHidden = document.getElementById('stock-modal').classList.contains('hidden');
       activeStockTicker = ticker;
       const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
-      const mkt = liveMarketState[ticker] || { price: s.basePrice, prevClose: s.basePrice, history: [s.basePrice] };
+      if(!s)return;const mkt=liveMarketState[ticker]||{price:null,prevClose:null,history:[]};
       const me = playersMap[currentPlayerId];
 
       document.getElementById('modal-stock-icon').textContent = s.icon;
       document.getElementById('modal-stock-name').textContent = currentLang === 'zh' ? s.nameZh : s.nameEn;
       document.getElementById('modal-stock-ticker').textContent = s.ticker;
       document.getElementById('modal-stock-desc').textContent = currentLang === 'zh' ? s.descZh : s.descEn;
-      document.getElementById('modal-stock-price').textContent = `HK$${mkt.price.toFixed(2)}`;
+      document.getElementById('modal-stock-price').textContent = formatHKD(mkt.price);
 
       const diffPct = mkt.prevClose > 0 ? ((mkt.price - mkt.prevClose) / mkt.prevClose) * 100 : 0;
       const isUp = diffPct >= 0;
       const changeEl = document.getElementById('modal-stock-change');
-      changeEl.textContent = `${isUp ? '+' : ''}${diffPct.toFixed(2)}%`;
+      changeEl.textContent = mkt.price===null?"—":`${isUp ? '+' : ''}${diffPct.toFixed(2)}%`;
       changeEl.className = `ml-2 text-xs font-black px-2 py-0.5 rounded-full ${isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
 
       const ownedSh = me?.holdings?.[ticker] || 0;
-      document.getElementById('modal-owned-summary').textContent = `${ownedSh.toFixed(3)} shares (${formatHKD(ownedSh * mkt.price)})`;
+      document.getElementById('modal-owned-summary').textContent = `${ownedSh.toFixed(3)} ${L("shares","股")} (${formatHKD(mkt.price===null?null:ownedSh*mkt.price)})`;
       document.getElementById('modal-cash-hint').textContent = `Cash: ${formatHKD(me?.cash || 0)}`;
       document.getElementById('sell-all-btn').classList.toggle('hidden', ownedSh <= 0.0001);
       document.getElementById('eli10-summary-box').classList.add('hidden');
 
-      renderSvgChart(mkt.history || [s.basePrice], isUp);
+      chooseChartPeriod(chartPeriod);
+      document.querySelectorAll("#stock-modal button[onclick^=\"executeTrade\"]").forEach(b=>b.disabled=!hasUsableQuote(ticker));
 
       document.getElementById('stock-modal').classList.remove('hidden');
       document.getElementById('stock-modal').classList.add('flex');
@@ -1932,6 +1939,7 @@
       }
     };
 
+    window.chooseChartPeriod=function(period){chartPeriod=period;const q=liveMarketState[activeStockTicker];const history=q?.history||[];const points=period==='day'?(q?.historyDay||[]):period==='week'?history.slice(-6):history.slice(-31);const up=points.length>1&&points[points.length-1]>=points[0];renderSvgChart(points,up);document.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('bg-indigo-100',b.dataset.period===period);b.setAttribute('aria-pressed',String(b.dataset.period===period));});const text=document.getElementById('chart-explanation');text.textContent=points.length>1?L(`From ${formatHKD(points[0])} to ${formatHKD(points[points.length-1])} — the price went ${up?'up':'down'}.`,`由 ${formatHKD(points[0])} 到 ${formatHKD(points[points.length-1])}，股價${up?'上升':'下跌'}。`):L('Not enough verified prices for this period yet.','暫未有足夠資料顯示此時段。');};
     function renderSvgChart(points, isUp) {
       const box = document.getElementById('modal-chart-box');
       if (!points || points.length < 2) {
@@ -1971,71 +1979,33 @@
       }
     };
 
-    window.executeTrade = async function(side) {
-      const cal = computeRoundCalendar(sessionData);
-      if (cal.isEnded) {
-        showToast(currentLang === 'zh' ? "本回合已結束，無法交易" : "This round has ended! Wait for Parent to start a new round.", "error");
-        return;
-      }
-      const ticker = activeStockTicker;
-      const s = STOCKS_CATALOG.find(item => item.ticker === ticker);
-      const price = getStockPrice(ticker);
-      const me = playersMap[currentPlayerId];
-      const amountHKD = Number(document.getElementById('trade-hkd-input').value);
-
-      if (!amountHKD || amountHKD <= 0) {
-        showToast("Enter a valid HK$ amount", "error");
-        return;
-      }
-
-      me.holdings = me.holdings || {};
-      const currentShares = me.holdings[ticker] || 0;
-
-      if (side === 'BUY') {
-        if (amountHKD > me.cash + 0.01) {
-          showToast(currentLang === 'zh' ? "現金不足！" : "Not enough cash available!", "error");
-          return;
-        }
-        const boughtShares = amountHKD / price;
-        me.cash = Math.max(0, Number((me.cash - amountHKD).toFixed(2)));
-        me.holdings[ticker] = Number((currentShares + boughtShares).toFixed(6));
-        showToast(`Bought ${boughtShares.toFixed(2)} shares of ${s.nameEn}!`, "success");
-      } else {
-        const ownedValue = currentShares * price;
-        if (ownedValue <= 0.01) {
-          showToast(currentLang === 'zh' ? "你沒有持有此股票" : "You don't own any shares to sell!", "error");
-          return;
-        }
-        const actualSellHKD = Math.min(amountHKD, ownedValue);
-        const soldShares = actualSellHKD / price;
-        me.cash = Number((me.cash + actualSellHKD).toFixed(2));
-        const remaining = currentShares - soldShares;
-        if (remaining < 0.0001) {
-          delete me.holdings[ticker];
-        } else {
-          me.holdings[ticker] = Number(remaining.toFixed(6));
-        }
-        showToast(`Sold ${formatHKD(actualSellHKD)} of ${s.nameEn}!`, "success");
-      }
-
-      await persistPlayerDoc(currentSessionCode, me);
-      renderDashboard();
-      openStockModal(ticker);
+    window.executeTrade=async function(side,sellAll=false){
+      if(tradeBusy)return;
+      const ticker=activeStockTicker,stock=STOCKS_CATALOG.find(s=>s.ticker===ticker),price=getStockPrice(ticker),me=playersMap[currentPlayerId],code=currentSessionCode,pid=currentPlayerId,startId=sessionData?.roundId;
+      if(!stock||!me||!hasUsableQuote(ticker)){showToast(L('Price unavailable or too old. Refresh first.','報價未能使用，請先更新。'),'error');return;}
+      const amount=Math.round(Number(document.getElementById('trade-hkd-input').value)*100)/100;
+      if(!sellAll&&(!Number.isFinite(amount)||amount<=0)){showToast(L('Enter a valid amount','請輸入有效金額'),'error');return;}
+      if(computeRoundCalendar(sessionData).isEnded){showToast(L('This round has ended','本回合已結束'),'error');return;}
+      const recordId=crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+      const calculate=(player,sess)=>{
+        if(computeRoundCalendar(sess).isEnded||String(sess.roundId||sess.roundStartDate)!==String(startId))throw Error(L('Round has changed','回合已變更'));
+        const holdings={...(player.holdings||{})};let cash=Number(player.cash||0);const owned=Number(holdings[ticker]||0);let shares,value;
+        if(side==='BUY'){if(amount>cash+0.001)throw Error(L('Not enough cash','現金不足'));value=amount;shares=value/price;cash=Math.round((cash-value)*100)/100;holdings[ticker]=Math.round((owned+shares)*1e6)/1e6;}
+        else{if(owned<=0)throw Error(L('No shares to sell','沒有可出售股份'));value=sellAll?owned*price:Math.min(amount,owned*price);shares=sellAll?owned:value/price;cash=Math.round((cash+value)*100)/100;const left=Math.round((owned-shares)*1e6)/1e6;if(left<=0)delete holdings[ticker];else holdings[ticker]=left;}
+        return {cash,holdings,tradeHistory:[...(player.tradeHistory||[]),{id:recordId,side,ticker,shares,value:Math.round(value*100)/100,price,quoteAt:liveMarketState[ticker].quoteAt,at:Date.now(),roundId:startId}].slice(-100)};
+      };
+      tradeBusy=true;document.querySelectorAll('#stock-modal button[onclick^="execute"]').forEach(b=>b.disabled=true);
+      try{
+        let changes;if(isCloudConnected&&db){const sref=doc(db,'hk_junior_sessions',code),pref=doc(db,'hk_junior_sessions',code,'players',pid);changes=await runTransaction(db,async tx=>{const ss=await tx.get(sref),ps=await tx.get(pref);if(!ss.exists()||!ps.exists())throw Error('Profile or round no longer exists');const next=calculate(ps.data(),repairRound(ss.data(),sessionData));tx.update(pref,next);return next;});}
+        else{changes=calculate(me,sessionData);}
+        if(code===currentSessionCode&&pid===currentPlayerId){playersMap[pid]={...playersMap[pid],...changes};saveLocalBackup(code,sessionData,playersMap);renderDashboard();if(activeStockTicker===ticker)openStockModal(ticker);}
+        showToast(L('Trade completed','交易已完成'),'success');
+      }catch(e){showToast(e?.message||L('Trade not saved. Try again online.','交易未儲存，請重新連線再試。'),'error');}
+      finally{tradeBusy=false;document.querySelectorAll('#stock-modal button[onclick^="execute"]').forEach(b=>b.disabled=!hasUsableQuote(activeStockTicker));}
     };
 
-    window.executeSellAll = async function() {
-      const ticker = activeStockTicker;
-      const me = playersMap[currentPlayerId];
-      const currentShares = me?.holdings?.[ticker] || 0;
-      if (currentShares <= 0.0001) return;
-      const totalVal = Number((currentShares * getStockPrice(ticker)).toFixed(2));
-      document.getElementById('trade-hkd-input').value = totalVal;
-      await executeTrade('SELL');
-    };
+    window.executeSellAll=async function(){await executeTrade('SELL',true);};
 
-    // ---------------------------------------------------------
-    // 11. REAL HK NEWS FEED (3-5 HEADLINES) + AUTO-TRANSLATION
-    // ---------------------------------------------------------
     async function translateToEnglishIfChinese(text) {
       if (!/[\u4e00-\u9fa5]/.test(text)) return text;
       try {
@@ -2056,7 +2026,7 @@
 
     async function fetchRealHeadlinesForStock(stockObj) {
       const cacheKey = `${stockObj.ticker}_${currentLang}_yfin`;
-      if (newsCache[cacheKey]) return newsCache[cacheKey];
+      if (newsCache[cacheKey]&&Date.now()-newsCache[cacheKey].at<15*60000) return newsCache[cacheKey].articles;
 
       const targetUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(stockObj.ticker)}&quotesCount=0&newsCount=5`;
       const fullUrl = PROXY_URL + encodeURIComponent(targetUrl);
@@ -2079,112 +2049,66 @@
             processed.push({
               title: cleanTitle,
               source,
-              date: pubDate
+              date: pubDate,
+              url: /^https:\/\//.test(item.link||"")?item.link:null
             });
           }
-          if (processed.length >= 3) {
-            newsCache[cacheKey] = processed;
+          if (processed.length > 0) {
+            newsCache[cacheKey] = {articles:processed,at:Date.now()};
             return processed;
           }
         }
       } catch (err) {}
 
-      newsCache[cacheKey] = stockObj.fallbackNews;
-      return stockObj.fallbackNews;
+      return [];
     }
 
     async function loadAndRenderStockNews(stockObj) {
       const listEl = document.getElementById('modal-headlines-list');
       listEl.innerHTML = `<div class="text-xs font-bold text-slate-400 py-3 text-center animate-pulse">
-        ${currentLang === 'zh' ? '正在載入最新香港財經新聞...' : 'Fetching 3–5 real Hong Kong market headlines...'}
+        ${currentLang === 'zh' ? '正在載入最新香港財經新聞...' : 'Fetching verified market headlines…'}
       </div>`;
 
       const articles = await fetchRealHeadlinesForStock(stockObj);
+      if(activeStockTicker!==stockObj.ticker)return;
+      if(!articles.length){listEl.textContent=L("No verified headlines available right now.","暫無可靠新聞。");return;}
       listEl.innerHTML = articles.map((art, i) => `
         <div class="bg-white rounded-xl p-3 border border-amber-200/60 shadow-2xs space-y-1">
           <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-400">
-            <span>#${i + 1} · ${art.source}</span>
-            <span>${art.date}</span>
+            <span>#${i + 1} · ${safeText(art.source)}</span>
+            <span>${safeText(art.date)}</span>
           </div>
-          <p class="text-xs sm:text-sm font-extrabold text-slate-800 leading-snug">${art.title}</p>
+          <p class="text-xs sm:text-sm font-extrabold text-slate-800 leading-snug">${safeText(art.title)}</p>${art.url?`<a class="text-xs text-indigo-700 font-bold" href="${safeText(art.url)}" target="_blank" rel="noopener noreferrer">${L("Read original headline","閱讀原文")}</a>`:""}
         </div>
       `).join('');
     }
 
-    window.explainAllHeadlinesLikeIm10 = async function() {
-      const s = STOCKS_CATALOG.find(item => item.ticker === activeStockTicker);
-      if (!s) return;
-      const articles = await fetchRealHeadlinesForStock(s);
-      const combinedText = articles.map(a => a.title.toLowerCase()).join(" ");
-
-      const positiveWords = ["surge", "rise", "climb", "rebound", "growth", "profit", "strong", "boost", "expand", "top", "gain", "popular", "sell out", "升", "增長", "盈利", "受歡迎", "擴張"];
-      const negativeWords = ["drop", "fall", "challenge", "competition", "cost", "risk", "slow", "loss", "跌", "競爭", "挑戰", "成本"];
-
-      let posScore = 0;
-      let negScore = 0;
-      positiveWords.forEach(w => { if (combinedText.includes(w)) posScore++; });
-      negativeWords.forEach(w => { if (combinedText.includes(w)) negScore++; });
-
-      const companyName = currentLang === 'zh' ? s.nameZh : s.nameEn;
-      const summaryBox = document.getElementById('eli10-summary-box');
-      const moodPill = document.getElementById('eli10-mood-pill');
-      const summaryText = document.getElementById('eli10-summary-text');
-
-      if (currentLang === 'zh') {
-        if (posScore > negScore) {
-          moodPill.textContent = "好消息居多 📈";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800";
-          summaryText.textContent = `綜合這 ${articles.length} 則新聞，「${companyName}」最近生意表現不錯！越來越多人喜歡他們的產品或服務，這通常會讓投資者更有信心，股價也有機會慢慢往上走。`;
-        } else if (negScore > posScore) {
-          moodPill.textContent = "遇到小挑戰 📉";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800";
-          summaryText.textContent = `這 ${articles.length} 則新聞提到「${companyName}」正面對同行競爭或成本上升的考驗。當公司賺錢變得比較困難時，股價短期內可能會比較波動。`;
-        } else {
-          moodPill.textContent = "表現平穩 ⚖️";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800";
-          summaryText.textContent = `從這 ${articles.length} 則新聞來看，「${companyName}」目前業務發展穩定，既有新計劃也有日常挑戰，屬於穩健觀察中的階段。`;
-        }
-      } else {
-        if (posScore > negScore) {
-          moodPill.textContent = "Good News Vibes 📈";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800";
-          summaryText.textContent = `Putting all ${articles.length} headlines together, ${companyName} is having a strong stretch! More customers are buying their products and the business is growing—which usually makes investors excited to own the stock.`;
-        } else if (negScore > posScore) {
-          moodPill.textContent = "Bumpy Road Ahead 📉";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800";
-          summaryText.textContent = `Across these ${articles.length} headlines, ${companyName} is facing tougher competition and higher costs. When it's harder for a company to make extra profit, its stock price can bounce up and down.`;
-        } else {
-          moodPill.textContent = "Steady & Balanced ⚖️";
-          moodPill.className = "px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800";
-          summaryText.textContent = `Looking at all ${articles.length} headlines, ${companyName} is cruising along steadily. They are launching new ideas while handling everyday business costs, so investors are watching closely to see what happens next.`;
-        }
-      }
-
-      summaryBox.classList.remove('hidden');
+    window.explainAllHeadlinesLikeIm10=async function(){
+      const stock=STOCKS_CATALOG.find(s=>s.ticker===activeStockTicker);if(!stock)return; const ticket=activeStockTicker;const lang=currentLang;
+      const btn=document.getElementById('eli10-btn'),box=document.getElementById('eli10-summary-box'),pill=document.getElementById('eli10-mood-pill'),summary=document.getElementById('eli10-summary-text');
+      btn.disabled=true;box.classList.remove('hidden');pill.textContent=L('Reading headlines','閱讀新聞');summary.textContent=L('Working on an explanation…','正在整理簡單解說…');
+      try{
+        const articles=await fetchRealHeadlinesForStock(stock);if(ticket!==activeStockTicker||lang!==currentLang)return;
+        if(!articles.length){pill.textContent=L('No news','暫無新聞');summary.textContent=L('There are no verified headlines to explain yet. Check again later.','暫無可靠新聞可供解說，請稍後再試。');return;}
+        if(sharedBase())try{
+          const res=await fetch(`${sharedBase()}/api/explain`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker:stock.ticker,lang,headlines:articles.slice(0,5).map(a=>({title:a.title,source:a.source,date:a.date}))})});if(!res.ok)throw Error();const data=await res.json();if(ticket!==activeStockTicker||lang!==currentLang)return;if(data.summary){pill.textContent=L('AI explainer · Headlines only','AI 解說 · 僅根據標題');summary.textContent=data.summary;return;}
+        }catch{}
+        pill.textContent=L('Headline reading guide (AI unavailable)','新聞閱讀指南（AI 暫不可用）');summary.textContent=L('These headlines mention '+stock.nameEn+'. What actually happened? Read the headlines above and look for changes to the company’s products, sales, costs or plans. A headline alone does not prove whether a stock will go up or down.','以上是關於'+stock.nameZh+'的新聞標題。試找出公司的產品、銷售、成本或計劃有何變化。新聞標題並不能證明股價一定上升或下跌。');
+      }finally{btn.disabled=false;}
     };
 
-    // ---------------------------------------------------------
-    // 12. SUNDAY 5:00 PM EST WEEKLY MARKET ROUND-UP
-    // ---------------------------------------------------------
-    function getLatestSunday5PmEstLabel() {
-      const now = new Date();
-      const utcDay = now.getUTCDay();
-      const sundayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - utcDay, 22, 0, 0));
-      if (now < sundayUtc) {
-        sundayUtc.setUTCDate(sundayUtc.getUTCDate() - 7);
-      }
-      return sundayUtc.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + " · 5:00 PM EST (Mon 6:00 AM HKT)";
-    }
+    function getLatestSunday5PmEstLabel(){const now=new Date();const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday);const sunday=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)-day-(day===0&&Number(parts.hour)<17?7:0)));return sunday.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})+' · 5:00 PM ET';}
 
     window.openSundayRoundupModal = async function() {
       document.getElementById('sunday-edition-stamp').textContent = `Weekly Edition: ${getLatestSunday5PmEstLabel()}`;
       const body = document.getElementById('sunday-roundup-body');
 
       const ranked = STOCKS_CATALOG.map(s => {
-        const m = liveMarketState[s.ticker] || { price: s.basePrice, prevClose: s.basePrice };
-        const pct = m.prevClose > 0 ? ((m.price - m.prevClose) / m.prevClose) * 100 : 0;
-        return { ...s, price: m.price, pct };
-      }).sort((a, b) => b.pct - a.pct);
+        const m=liveMarketState[s.ticker];const history=m?.history||[];const prior=history.length>=6?history[history.length-6]:null;
+        const pct=prior&&m.price?100*(m.price-prior)/prior:null;
+        return {...s,price:m?.price??null,pct};
+      }).filter(s=>s.pct!==null).sort((a,b)=>b.pct-a.pct);
+      if(ranked.length<2){body.textContent=L("Not enough verified weekly history yet. Check back later.","暫未有足夠每週歷史報價，請稍後再試。");document.getElementById("sunday-modal").classList.remove("hidden");document.getElementById("sunday-modal").classList.add("flex");pushModalHistoryState("sunday");return;}
 
       const topWinner = ranked[0];
       const topMover2 = ranked[1];
@@ -2197,26 +2121,26 @@
         <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
           <div class="text-xs font-black uppercase text-emerald-700">🚀 Star Performer: ${topWinner.icon} ${currentLang === 'zh' ? topWinner.nameZh : topWinner.nameEn} (${topWinner.pct >= 0 ? '+' : ''}${topWinner.pct.toFixed(1)}%)</div>
           <p class="text-xs font-bold text-slate-700 leading-relaxed">
-            <strong>Top Headline:</strong> "${winnerArticles[0]?.title}"
+            <strong>Top Headline:</strong> "${safeText(winnerArticles[0]?.title||L("No verified headline","暫無可靠新聞"))}"
           </p>
         </div>
 
         <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-4 space-y-1.5">
           <div class="text-xs font-black uppercase text-indigo-700">⭐ Runner-Up Mover: ${topMover2.icon} ${currentLang === 'zh' ? topMover2.nameZh : topMover2.nameEn} (${topMover2.pct >= 0 ? '+' : ''}${topMover2.pct.toFixed(1)}%)</div>
           <p class="text-xs font-bold text-slate-700 leading-relaxed">
-            Trading at <strong>HK$${topMover2.price.toFixed(2)}</strong> as families watch consumer demand across Hong Kong.
+            Trading at <strong>${formatHKD(topMover2.price)}</strong> as families watch consumer demand across Hong Kong.
           </p>
         </div>
 
         <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-1.5">
           <div class="text-xs font-black uppercase text-amber-800">🔍 One to Watch: ${biggestDip.icon} ${currentLang === 'zh' ? biggestDip.nameZh : biggestDip.nameEn} (${biggestDip.pct >= 0 ? '+' : ''}${biggestDip.pct.toFixed(1)}%)</div>
           <p class="text-xs font-bold text-slate-700 leading-relaxed">
-            <strong>Top Headline:</strong> "${dipArticles[0]?.title}"
+            <strong>Top Headline:</strong> "${safeText(dipArticles[0]?.title||L("No verified headline","暫無可靠新聞"))}"
           </p>
         </div>
 
         <div class="rounded-2xl bg-slate-100 p-3.5 text-xs font-bold text-slate-600 leading-relaxed">
-          💡 <strong>Sunday Family Discussion Tip:</strong> Ask each player which of their companies had the most exciting news this week—and whether they want to hold patiently or rebalance before Monday's HKEX market open!
+          💡 <strong>Sunday Family Discussion Tip:</strong> Ask each player which of their companies had the most exciting news this week—and whether they want to hold patiently or rebalance before the next market session!
         </div>
       `;
 
@@ -2239,7 +2163,7 @@
     // 13. PARENT ADMIN CONSOLE (PIN GATE & REAL-TIME CONTROLS)
     // ---------------------------------------------------------
     window.openAdminGate = function() {
-      adminUnlocked = false;
+      adminUnlocked = false;delete document.getElementById("admin-next-market").dataset.touched;delete document.getElementById("admin-next-cash").dataset.touched;
       document.getElementById('admin-pin-input').value = '';
       document.getElementById('admin-pin-view').classList.remove('hidden');
       document.getElementById('admin-controls-view').classList.add('hidden');
@@ -2293,12 +2217,16 @@
     function renderAdminPanelContent() {
       const cal = computeRoundCalendar(sessionData);
       document.getElementById('admin-round-status').textContent = `Day ${cal.currentDay} of ${cal.totalDays}`;
-      document.getElementById('admin-total-days-input').value = cal.totalDays;
+      if(document.activeElement?.id!=="admin-total-days-input")document.getElementById('admin-total-days-input').value = cal.totalDays;
+      const select=document.getElementById("admin-next-market");if(!select.dataset.touched)select.value=marketKey();select.onchange=()=>{select.dataset.touched="1";document.getElementById('next-cash-label').textContent=L('Starting cash for next round','下一回合初始資金')+(select.value==='US'?' (USD)':' (HKD)');};
+      const nextCash=document.getElementById('admin-next-cash');if(!nextCash.dataset.touched)nextCash.value=sessionData.startingCash||5000;nextCash.oninput=()=>nextCash.dataset.touched='1';document.getElementById('next-cash-label').textContent=L('Starting cash for next round','下一回合初始資金')+(select.value==='US'?' (USD)':' (HKD)');
+      document.getElementById("next-market-label").textContent=L("Market for next round","下一回合市場");
+      document.getElementById("market-provider-note").textContent=sharedBase()?L("US mode requires an enabled data feed.","美股模式需要已啟用的報價服務。"):L("US data is not connected yet. Hong Kong remains available.","美股報價尚未連接，港股仍可使用。");
 
       const startStr = new Date(cal.startMs).toLocaleDateString([], { month: 'short', day: 'numeric' });
       const endStr = new Date(cal.endMs).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
       document.getElementById('admin-clock-detail').textContent =
-        `Started: ${startStr} · Ends: ${endStr} (${cal.remDays}d ${cal.remHours}h remaining)`;
+        `Started: ${startStr} · Ends: ${endStr} (${cal.remDays}d ${cal.remHours}h remaining)${sessionData.roundStartEstimated?L(" · Start date estimated from existing records"," · 開始日期按現有記錄估算"):""}`;
 
       const list = document.getElementById('admin-players-list');
       const players = Object.values(playersMap);
@@ -2313,9 +2241,9 @@
           <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="text-2xl">${p.avatar || '🐼'}</span>
+                <span class="text-2xl">${avatarMarkup(p.avatar)}</span>
                 <div>
-                  <div class="font-black text-sm text-slate-900">${p.name}</div>
+                  <div class="font-black text-sm text-slate-900">${safeText(p.name)}</div>
                   <div class="text-[11px] font-bold text-slate-500">Cash: ${formatHKD(p.cash)} · Net Worth: ${formatHKD(m.netWorth)}</div>
                 </div>
               </div>
@@ -2324,12 +2252,12 @@
               </button>
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <button onclick="adminAdjustCash('${p.id}', 500, 'Allowance Bonus!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+HK$500</button>
-              <button onclick="adminAdjustCash('${p.id}', 1000, 'Super Investor Reward!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+HK$1,000</button>
-              <button onclick="adminAdjustCash('${p.id}', -500, 'Parent Adjustment')" class="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-black text-xs">-HK$500</button>
+              <button onclick="adminAdjustCash('${p.id}', 500, 'Allowance Bonus!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+${cashPrefix()}500</button>
+              <button onclick="adminAdjustCash('${p.id}', 1000, 'Super Investor Reward!')" class="py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs">+${cashPrefix()}1,000</button>
+              <button onclick="adminAdjustCash('${p.id}', -500, 'Parent Adjustment')" class="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-black text-xs">-${cashPrefix()}500</button>
             </div>
             <div class="flex items-center gap-1.5">
-              <input id="custom-cash-${p.id}" type="number" placeholder="Custom +/- HK$" class="w-1/2 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-black" />
+              <input id="custom-cash-${p.id}" type="number" placeholder="Custom +/- ${cashPrefix()}" class="w-1/2 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-black" />
               <input id="custom-note-${p.id}" type="text" placeholder="Celebration note..." class="w-1/2 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
               <button onclick="adminCustomAdjust('${p.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-black text-xs shrink-0">Send</button>
             </div>
@@ -2340,18 +2268,19 @@
 
     window.adminAdjustCash = async function(pid, delta, reason) {
       const p = playersMap[pid];
-      if (!p) return;
-      p.cash = Math.max(0, Number(((p.cash || 0) + delta).toFixed(2)));
+      if(!p||!adminUnlocked||!Number.isFinite(delta))return;
+      const prev=Number(p.cash||0);p.cash=Math.max(0,Number((prev+delta).toFixed(2)));p.netContributions=Number(p.netContributions||0)+p.cash-prev;
       if (delta > 0) {
         p.lastBonusNote = {
           id: Date.now(),
-          title: `+HK$${delta} Bonus Cash!`,
-          message: `${reason} Your Parent added HK$${delta} to your cash balance.`
+          title: `+${cashPrefix()}${delta} Bonus Cash!`,
+          message: `${reason} Your Parent added ${cashPrefix()}${delta} to your cash balance.`
         };
       }
-      await persistPlayerDoc(currentSessionCode, p);
+      if(isCloudConnected&&db)try{await updateDoc(doc(db,'hk_junior_sessions',currentSessionCode,'players',pid),{cash:p.cash,netContributions:p.netContributions,lastBonusNote:p.lastBonusNote||null});}catch{showToast(L('Adjustment could not be saved','未能儲存調整'),'error');return;}
+      saveLocalBackup(currentSessionCode,sessionData,playersMap);
       renderDashboard();
-      showToast(`Updated ${p.name}'s cash (${delta >= 0 ? '+' : ''}HK$${delta})`, "success");
+      showToast(`Updated ${p.name}'s cash (${delta >= 0 ? '+' : ''}${cashPrefix()}${delta})`, "success");
     };
 
     window.adminCustomAdjust = async function(pid) {
@@ -2369,6 +2298,7 @@
     };
 
     window.adminUpdateTotalDays = async function() {
+      if(!adminUnlocked)return;
       const newDays = Math.max(3, Math.min(365, Number(document.getElementById('admin-total-days-input').value) || 30));
       sessionData.totalDays = newDays;
       await persistSessionDoc(currentSessionCode, sessionData);
@@ -2376,40 +2306,34 @@
       showToast(`Round length updated to ${newDays} days`, "success");
     };
 
-    window.adminEndRound = async function() {
-      const ranked = Object.values(playersMap).map(p => ({
-        ...p,
-        netWorth: computePlayerMetrics(p).netWorth
-      })).sort((a, b) => b.netWorth - a.netWorth);
-
-      const champ = ranked[0];
-      sessionData.roundEnded = true;
-      sessionData.winnerText = champ
-        ? `${champ.avatar} ${champ.name} wins with ${formatHKD(champ.netWorth)}!`
-        : "Round Complete!";
-
-      await persistSessionDoc(currentSessionCode, sessionData);
-      renderDashboard();
-      showToast("Round ended & winner crowned!", "success");
-    };
+    async function finalizeRound(manual){
+      if(roundFinalizing||!sessionData||sessionData.roundEnded||!playersReady)return;
+      const code=currentSessionCode,rid=sessionData.roundId;const standings=Object.values(playersMap).map(p=>({id:p.id,name:p.name,avatar:p.avatar,metrics:computePlayerMetrics(p)})).sort((a,b)=>b.metrics.netWorth-a.metrics.netWorth);
+      if(standings.some(p=>p.metrics.incomplete)){if(manual)showToast(L('Cannot freeze results until holding prices are available.','持股報價未齊，暫不能結算。'),'error');return;}
+      roundFinalizing=true;
+      const winner=standings[0];let patch={roundEnded:true,finalStandings:standings,finalValuationAt:Date.now(),winnerText:winner?`${winner.name} wins with ${formatHKD(winner.metrics.netWorth)}!`:'Round Complete!'};
+      try{if(isCloudConnected&&db){const r=doc(db,'hk_junior_sessions',code);const saved=await runTransaction(db,async tx=>{const snap=await tx.get(r);if(!snap.exists()||String(snap.data().roundId||snap.data().roundStartDate)!==String(rid))return null;if(snap.data().roundEnded)return snap.data();tx.update(r,patch);return patch;});if(!saved)return;patch=saved;}if(currentSessionCode===code&&sessionData.roundId===rid){sessionData={...sessionData,...patch};saveLocalBackup(code,sessionData,playersMap);renderDashboard();}if(manual)showToast(L('Round ended and results frozen','回合已結算'),'success');}catch{if(manual)showToast(L('Could not save results','未能儲存結果'),'error');}finally{roundFinalizing=false;}
+    }
+    window.adminEndRound=async()=>{if(!adminUnlocked)return;await finalizeRound(true);};
 
     window.adminStartNewRound = async function() {
+      if(!adminUnlocked||adminBusy)return;
       const newDays = Math.max(3, Math.min(365, Number(document.getElementById('admin-total-days-input').value) || sessionData.totalDays || 30));
-      sessionData.totalDays = newDays;
-      sessionData.roundStartDate = Date.now();
-      sessionData.roundEnded = false;
-      sessionData.winnerText = "";
-      await persistSessionDoc(currentSessionCode, sessionData);
-
-      for (const p of Object.values(playersMap)) {
-        p.cash = sessionData.startingCash || 5000;
-        p.holdings = {};
-        p.lastBonusNote = null;
-        await persistPlayerDoc(currentSessionCode, p);
-      }
-
-      renderDashboard();
-      showToast(`New ${newDays}-day round started! All players reset to starting cash.`, "success");
+      const nextMarket=document.getElementById('admin-next-market').value==='US'?'US':'HK';
+      if(nextMarket==='US'){if(!sharedBase()){showToast(L('US price service is not connected yet.','美股報價服務尚未連接。'),'error');return;}try{const status=await fetchWithTimeout(`${sharedBase()}/api/status`,6000);if(!status.usEnabled)throw Error();}catch{showToast(L('US price provider is not available.','美股報價服務未能使用。'),'error');return;}}
+      if(!confirm(L('Start a new round? This archives current holdings and resets cash.','開始新回合？目前持股將存檔，現金將重設。')))return;
+      const now=Date.now(),old=sessionData,code=currentSessionCode;
+      const previous={id:old.roundId||String(old.roundStartDate),market:marketKey(),start:old.roundStartDate,endedAt:now,players:Object.values(playersMap).map(p=>({id:p.id,name:p.name,avatar:p.avatar,cash:p.cash,holdings:p.holdings||{},tradeHistory:p.tradeHistory||[],metrics:old.finalStandings?.find(f=>f.id===p.id)?.metrics||computePlayerMetrics(p)}))};
+      const nextCash=Number(document.getElementById("admin-next-cash").value);if(!Number.isFinite(nextCash)||nextCash<100||nextCash>1e8){showToast(L("Enter valid starting cash","請輸入有效初始資金"),"error");return;}
+      const next={...old,startingCash:nextCash,totalDays:newDays,roundStartDate:now,roundId:String(now),market:nextMarket,roundStartEstimated:false,roundEnded:false,winnerText:'',finalStandings:[],finalValuationAt:null};
+      const reset=Object.fromEntries(Object.values(playersMap).map(p=>[p.id,{...p,cash:next.startingCash||5000,holdings:{},netContributions:0,lastBonusNote:null,tradeHistory:[]}])) ;
+      adminBusy=true;
+      try{
+        if(isCloudConnected&&db){const batch=writeBatch(db);batch.set(doc(db,'hk_junior_sessions',code,'rounds',previous.id),previous);batch.set(doc(db,'hk_junior_sessions',code),next);for(const p of Object.values(reset))batch.set(doc(db,'hk_junior_sessions',code,'players',p.id),p);await batch.commit();}
+        try{const archiveKey=LOCAL_STORAGE_PREFIX+code+'_rounds';const history=JSON.parse(localStorage.getItem(archiveKey)||'[]');localStorage.setItem(archiveKey,JSON.stringify([...history,previous]));}catch{}
+        if(currentSessionCode===code){sessionData=next;playersMap=reset;saveLocalBackup(code,next,reset);delete document.getElementById('admin-next-market').dataset.touched;delete document.getElementById('admin-next-cash').dataset.touched;useMarket();renderDashboard();refreshLiveMarketQuotes(false);}
+        showToast(L('New round started','新回合已開始'),'success');
+      }catch{showToast(L('Round could not be saved; nothing was reset.','未能儲存新回合，沒有重設資料。'),'error');}finally{adminBusy=false;}
     };
 
     window.adminConfirmRemovePlayer = function(pid, btnElement) {
@@ -2462,6 +2386,7 @@
     // ---------------------------------------------------------
     window.toggleLanguage = function() {
       currentLang = currentLang === 'en' ? 'zh' : 'en';
+      try{localStorage.setItem("junior_lang",currentLang)}catch{}
       document.getElementById('lobby-lang-btn').textContent = currentLang === 'en' ? '🌐 繁體中文' : '🌐 English';
       document.getElementById('app-lang-btn').textContent = currentLang === 'en' ? '繁中' : 'EN';
 
@@ -2472,6 +2397,7 @@
         }
       });
 
+      useMarket();
       updateSyncStatus(isCloudConnected);
       updateFeedStatusBar();
       checkRecentSession();
@@ -2482,6 +2408,7 @@
     // 15. BOOTSTRAP ON PAGE LOAD (AUTO-RESTORE SESSION + QUOTES)
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', async () => {
+      try{if(localStorage.getItem("junior_lang")==="zh")toggleLanguage();}catch{}
       renderAvatarGrid();
       loadCachedPrices();
       updateFeedStatusBar();
@@ -2510,15 +2437,15 @@
                 if (snap.exists()) sess = snap.data();
               } catch (e) {}
             }
-            if (sess && pl[playerId]) {
-              enterGameSession(code, playerId, sess, pl);
-            }
+            if(isCloudConnected&&db)try{const p=await getDoc(doc(db,"hk_junior_sessions",code,"players",playerId));if(p.exists())pl[playerId]=p.data();else delete pl[playerId];}catch{}
+            if(sess&&pl[playerId])enterGameSession(code,playerId,sess,pl);
           }
         }
       } catch (e) {}
 
       // Fetch real-time / delayed HKEX quotes in background
-      refreshLiveMarketQuotes(false);
+      if(!currentSessionCode)updateFeedStatusBar();
+      if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
     });
   </script>
 </body>

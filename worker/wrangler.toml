@@ -1,6 +1,8 @@
 name = "hk-junior-market-v2"
 main = "worker.mjs"
 compatibility_date = "2026-12-04"
+workers_dev = true
+preview_urls = false
 
 [vars]
 ALLOWED_ORIGIN = "https://johntsui-gif.github.io"

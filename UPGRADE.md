@@ -1,16 +1,16 @@
-# Junior Market v2 — staging notes
+# Junior Market v2 — deployment and migration notes
 
-This branch upgrades the existing single-page application. `main` and the live Firebase data are not modified by creating the branch.
+Version 2 is deployed on `main`. The following notes document the infrastructure, migration behavior and setup for a separate deployment.
 
 ## What works with existing infrastructure
 
 - Persistent last-used family profile, explicit avatar/profile controls, iOS/Android-friendly modal navigation, no forced Back-button exit prompt, pull-to-refresh and foreground refresh.
-- 42 original vector character variants, existing emoji avatars mapped on display, and editable avatars. The existing HK catalogue remains intact.
+- 42 original illustrated character variants, existing emoji avatars mapped on display, and editable avatars. The existing HK catalogue remains intact.
 - Round-start recovery for legacy records (using existing start/created/updated dates in that order); when no reliable date exists, an estimate is saved once and explicitly indicated to parents. Results are frozen once a round is finalized, using available verified prices at the time of finalization; if no app is open at expiry, this is not an exact expiry-time valuation.
 - Currency-aware next-round market settings, configurable virtual starting balance, archived previous holdings, transactional buy/sell with recent trade history, contribution-adjusted P&L, no execution on invented prices, and simple chart time periods. Chart history is shown only when verified observations exist. US history builds as quotes arrive; one-day charts need repeated data observations.
 - Existing Hong Kong Yahoo proxy remains the fallback while the optional Worker is not configured. Source timestamps, not a misleading global live flag, indicate freshness. News uses the original search endpoint but never presents fabricated fallback stories as real news.
 
-## Optional shared Cloudflare service (same Cloudflare account)
+## Shared Cloudflare service (same Cloudflare account)
 
 The `worker/` subdirectory is a separate Worker, so the original proxy stays operational. It includes:
 
@@ -28,6 +28,6 @@ To deploy in the existing Cloudflare account (one-time):
 
 ## Validation
 
-Run `node --test tests/regression.test.mjs` from the repo root. Tests use mocks, not live provider credentials or production database writes. Real-device testing in installed iOS Safari and Android Chrome is still needed. The shared Worker requires actual deployment before use; the code in this branch does not imply a deployed service or activated US feed.
+Run `node --test tests/regression.test.mjs` from the repo root. Tests use mocks, not live provider credentials or production database writes. Real-device testing in installed iOS Safari and Android Chrome is still needed. The production Worker has been deployed and all 12 US quotes were verified. A separate deployment still requires its own provider credentials, configuration and appropriate usage rights.
 
 Important: the existing name-based family profile and front-end parent PIN model are intentionally retained. Actual Firestore security rules are not in this repository; this is not intended for public financial or real-money use. Restrict real usage to trusted family members and do not add sensitive personal data.

@@ -1,9 +1,9 @@
 {
   "name": "Junior Market — 小小股市通",
   "short_name": "Junior Market",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/hk-junior-market/",
+  "start_url": "/hk-junior-market/",
+  "scope": "/hk-junior-market/",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#ffffff",

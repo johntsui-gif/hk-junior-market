@@ -51,3 +51,10 @@ test('worker: model gets headlines and cached explanation is reused',async()=>{
   const news=()=>new Request('https://worker.test/api/explain',{method:'POST',body:JSON.stringify({ticker:'NVDA',lang:'en',headlines:[{title:'New chip announced',source:'Example'}]})});
   const a=await (await worker.fetch(news())).json(),b=await (await worker.fetch(news())).json();assert.match(a.summary,/new chip/);assert.equal(b.cached,true);assert.equal(n,1);
 });
+
+test('PWA: Junior Market has its own repo-specific installation identity',()=>{
+  const manifest=JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8'));
+  assert.equal(manifest.id,'/hk-junior-market/');assert.equal(manifest.start_url,'/hk-junior-market/');assert.equal(manifest.scope,'/hk-junior-market/');
+  const start=new URL(manifest.start_url,'https://johntsui-gif.github.io/hk-junior-market/manifest.webmanifest');
+  assert.equal(new URL(manifest.id,start.origin).href,start.href);assert.notEqual(new URL(manifest.id,start.origin).pathname,'/');
+});

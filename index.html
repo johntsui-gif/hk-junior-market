@@ -2028,13 +2028,14 @@
       const cacheKey = `${stockObj.ticker}_${currentLang}_yfin`;
       if (newsCache[cacheKey]&&Date.now()-newsCache[cacheKey].at<15*60000) return newsCache[cacheKey].articles;
 
-      const targetUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(stockObj.ticker)}&quotesCount=0&newsCount=5`;
-      const fullUrl = PROXY_URL + encodeURIComponent(targetUrl);
-
-      try {
-        const data = await fetchWithTimeout(fullUrl, 4500);
-        if (data && data.news && data.news.length > 0) {
-          const slice = data.news.slice(0, 5);
+      // HK ticker searches may return no news; search by company name first.
+      for (const query of [...new Set([stockObj.nameEn,stockObj.nameZh,stockObj.ticker].filter(Boolean))]) {
+        const targetUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=0&newsCount=12`;
+        try {
+          const data=await fetchWithTimeout(PROXY_URL+encodeURIComponent(targetUrl),6500);
+          const names=[stockObj.nameEn,stockObj.nameZh].filter(Boolean).map(n=>n.toLowerCase());
+          const slice=(Array.isArray(data?.news)?data.news:[]).filter(item=>item.title&&((item.relatedTickers||[]).includes(stockObj.ticker)||names.some(n=>item.title.toLowerCase().includes(n)))).slice(0,5);
+          if(!slice.length)continue;
           const processed = [];
           for (const item of slice) {
             let cleanTitle = item.title;
@@ -2057,8 +2058,8 @@
             newsCache[cacheKey] = {articles:processed,at:Date.now()};
             return processed;
           }
-        }
-      } catch (err) {}
+        } catch (err) {}
+      }
 
       return [];
     }

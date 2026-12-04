@@ -20,6 +20,20 @@ test('frontend: exact US catalogue, 42 distinct illustrated avatars, date repair
   assert.equal(run('computePlayerMetrics({cash:5000,holdings:{AAPL:1}}).incomplete'),true);
   assert.equal(run(`sessionData={market:'HK'};useMarket();renderMarketGrid({holdings:{}});document.getElementById('stock-list-container').innerHTML.includes('NaN')`),false);
 });
+test('frontend: avatar sprite keeps every existing ID and maps legacy choices',()=>{
+  const {run}=frontend();assert.equal(run('GIANT_AVATARS.length'),42);
+  assert.equal(run('avatarIndex("junior-41")'),41);assert.equal(run('avatarIndex("🦄")'),31);
+  assert.equal(run('avatarName("junior-0")'),'Panda adventurer');
+  assert.equal(run('currentLang="zh";avatarName("junior-0")'),'熊貓探險家');
+  assert.match(page,/background-image: url\("\.\/avatars\.webp"\)/);
+  assert.ok(fs.statSync(new URL('../avatars.webp',import.meta.url)).size>10000);
+});
+test('frontend: company-name news search filters irrelevant results and caches headlines',async()=>{
+  const {run}=frontend();const result=await run(`(async()=>{
+    const requests=[];fetchWithTimeout=async u=>{requests.push(decodeURIComponent(u));return {news:[{title:'Unrelated artist story',relatedTickers:['OTHER']},{title:'Tencent announces new game',publisher:'Example News',link:'https://example.com/news',relatedTickers:['0700.HK'],providerPublishTime:1796376316}]};};
+    currentLang='en';const stock={ticker:'0700.HK',nameEn:'Tencent',nameZh:'騰訊控股'};const first=await fetchRealHeadlinesForStock(stock);const second=await fetchRealHeadlinesForStock(stock);return {requests,first,second};
+  })()`);assert.equal(result.requests.length,1);assert.match(result.requests[0],/q= Tencent|q=Tencent/);assert.equal(result.first.length,1);assert.equal(result.first[0].title,'Tencent announces new game');assert.equal(result.second[0].url,'https://example.com/news');
+});
 function mockWorker(env={}){const db=new Map();const storage={async get(k){return structuredClone(db.get(k));},async put(k,v){db.set(k,structuredClone(v));}};return new SharedMarket({storage},env);}
 const req=(market,manual=true)=>new Request(`https://worker.test/api/quotes?market=${market}&manual=${manual?'1':'0'}`);
 test('worker: disabled US data does not request provider',async()=>{const r=await mockWorker({TWELVE_API_KEY:'test'}).fetch(req('US'));assert.equal(r.status,503);assert.equal((await r.json()).configured,false);});

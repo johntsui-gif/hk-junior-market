@@ -17,7 +17,7 @@ The `worker/` subdirectory is a separate Worker, so the original proxy stays ope
 - A SQLite Durable Object, with a single shared HK/US quote snapshot and request queue across all family devices.
 - 15-minute refresh TTL, 60-second manual cooldown, quota accounting across 8-credit/minute and 800-credit/day windows, and deferred continuation when 12 symbols cannot fit in a minute.
 - The Workers AI binding, using a bounded headline-only bilingual explainer. If the model is unavailable or quota is exceeded, the app shows a clearly labeled reading guide. Only stock tickers, public headline titles, dates and publishers are sent, not player information.
-- US feed is disabled by default. Twelve Data Basic is non-display; obtain suitable rights before enabling it. Use a server-side secret, never a browser-visible key. API quotas are shared with any other uses of that key; the local counters cannot see outside traffic.
+- US feed requires a server-side API key and explicit enablement. Twelve Data Basic is licensed for non-display usage; verify that your intended use is permitted. Use a server-side secret, never a browser-visible key. API quotas are shared with any other uses of that key; the local counters cannot see outside traffic.
 
 To deploy in the existing Cloudflare account (one-time):
 

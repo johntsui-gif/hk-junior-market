@@ -6,9 +6,9 @@ preview_urls = false
 
 [vars]
 ALLOWED_ORIGIN = "https://johntsui-gif.github.io"
-# Same legacy Hong Kong price provider; leave US disabled until display rights are confirmed.
+# Preserve the legacy Hong Kong price provider. US quotes require a server-side secret.
 HK_PROXY = "https://hk-market-proxy.john-tsui.workers.dev/?url="
-TWELVE_DISPLAY_ENABLED = "false"
+TWELVE_DISPLAY_ENABLED = "true"
 
 [ai]
 binding = "AI"
